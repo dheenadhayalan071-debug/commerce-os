@@ -1,6 +1,13 @@
+import sys
+from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+# Ensure repo root is on sys.path when Vercel deploys `root: "backend"` with `entrypoint: "main.py"`
+_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 from backend.core.config import settings
 from backend.core.database import Base, engine, SessionLocal
