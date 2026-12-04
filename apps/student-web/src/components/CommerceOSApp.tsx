@@ -10,19 +10,17 @@ import {
   LayoutDashboard,
   MessageSquare,
   BarChart3,
-  ShieldCheck,
   Play,
   Pause,
   RotateCcw,
   Sparkles,
   FileText,
   Bookmark,
-  Check,
-  Globe,
   RefreshCw,
   ExternalLink,
   LogOut,
-  Database,
+  ArrowRight,
+  Send,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { computeMastery, evaluateQuestion } from "@/lib/evaluator";
@@ -32,7 +30,7 @@ import MasteryRing from "@/components/MasteryRing";
 import OnboardingWizard from "@/components/OnboardingWizard";
 import ExamSimulator from "@/components/ExamSimulator";
 
-type TabId = "dashboard" | "subjects" | "resources" | "exams" | "tutor" | "analytics";
+type TabId = "dashboard" | "subjects" | "exams" | "tutor" | "resources" | "analytics";
 
 export default function CommerceOSApp() {
   const [lang, setLang] = useState<Lang>("en");
@@ -41,7 +39,7 @@ export default function CommerceOSApp() {
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  // Auth form state (Real Supabase Auth — zero mock login)
+  // Auth state
   const [authMode, setAuthMode] = useState<"signin" | "signup">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -49,7 +47,7 @@ export default function CommerceOSApp() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
 
-  // Real Supabase data state
+  // Supabase data
   const [subjects, setSubjects] = useState<any[]>([]);
   const [chapters, setChapters] = useState<any[]>([]);
   const [lessons, setLessons] = useState<any[]>([]);
@@ -60,16 +58,16 @@ export default function CommerceOSApp() {
   const [lessonProgress, setLessonProgress] = useState<Record<number, any>>({});
   const [examAttempts, setExamAttempts] = useState<any[]>([]);
 
-  // UI selection state
+  // Selection state
   const [selectedSubject, setSelectedSubject] = useState<any>(null);
   const [activeLesson, setActiveLesson] = useState<any>(null);
 
-  // Study Timer state
+  // Global Focus Timer
   const [timerRunning, setTimerRunning] = useState(false);
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [timerSavedMsg, setTimerSavedMsg] = useState<string | null>(null);
 
-  // Active Exam state
+  // Exam Simulator state
   const [activeExamId, setActiveExamId] = useState<number | null>(null);
   const [examAnswers, setExamAnswers] = useState<Record<number, string>>({});
   const [savedAck, setSavedAck] = useState<Record<number, string>>({});
@@ -80,6 +78,7 @@ export default function CommerceOSApp() {
   const [tutorHistory, setTutorHistory] = useState<any[]>([]);
   const [tutorInput, setTutorInput] = useState("");
   const [tutorMode, setTutorMode] = useState<"explain" | "hint">("explain");
+  const [tutorSending, setTutorSending] = useState(false);
 
   const loadCurriculumAndUserData = useCallback(async (userId: string, userEmail: string, userName?: string) => {
     const [subRes, chRes, lesRes, resRes, qRes] = await Promise.all([
@@ -99,7 +98,14 @@ export default function CommerceOSApp() {
     setResources(resRes.data || []);
     setQuestions(qRes.data || []);
 
-    // Ensure student profile exists in Supabase
+    // Auto-select first subject & lesson so Subjects view is never blank
+    if (subs.length > 0) {
+      setSelectedSubject((prev: any) => prev || subs[0]);
+    }
+    if (less.length > 0) {
+      setActiveLesson((prev: any) => prev || less[0]);
+    }
+
     let { data: prof } = await supabase.from("student_profiles").select("*").eq("id", userId).maybeSingle();
     if (!prof) {
       const { data: created } = await supabase
@@ -120,7 +126,6 @@ export default function CommerceOSApp() {
     setProfile(prof);
     if (prof?.ui_language) setLang(prof.ui_language as Lang);
 
-    // Load or generate deterministic study tasks in Supabase
     let { data: userTasks } = await supabase
       .from("study_tasks")
       .select("*")
@@ -147,7 +152,6 @@ export default function CommerceOSApp() {
     }
     setTasks(userTasks || []);
 
-    // Load mastery, lesson progress, and exam attempts from Supabase
     const [mRes, lpRes, eaRes] = await Promise.all([
       supabase.from("topic_mastery").select("*").eq("user_id", userId).order("chapter_id"),
       supabase.from("lesson_progress").select("*").eq("user_id", userId),
@@ -228,8 +232,8 @@ export default function CommerceOSApp() {
     await supabase.from("study_sessions").insert({ user_id: session.user.id, duration_minutes: mins });
     setTimerRunning(false);
     setTimerSeconds(0);
-    setTimerSavedMsg(`Saved ${mins} min to Supabase`);
-    setTimeout(() => setTimerSavedMsg(null), 3000);
+    setTimerSavedMsg(`Saved ${mins}m`);
+    setTimeout(() => setTimerSavedMsg(null), 2500);
   };
 
   const handleCompleteTask = async (task: any) => {
@@ -239,17 +243,14 @@ export default function CommerceOSApp() {
       .eq("id", task.id)
       .select()
       .single();
-    if (data) {
-      setTasks((prev) => prev.map((tk) => (tk.id === task.id ? data : tk)));
-    }
+    if (data) setTasks((prev) => prev.map((tk) => (tk.id === task.id ? data : tk)));
   };
 
   const handleRegeneratePlan = async () => {
     if (!session?.user) return;
     const today = new Date().toISOString().slice(0, 10);
     const subById = Object.fromEntries(subjects.map((s) => [s.id, s]));
-    const nextChapters = chapters.slice(0, 4);
-    const newTasks = nextChapters.map((ch, i) => ({
+    const newTasks = chapters.slice(0, 4).map((ch, i) => ({
       user_id: session.user.id,
       subject_code: subById[ch.subject_id]?.code || "ACC",
       chapter_id: ch.id,
@@ -279,9 +280,7 @@ export default function CommerceOSApp() {
       .upsert(payload, { onConflict: "user_id,lesson_id" })
       .select()
       .single();
-    if (data) {
-      setLessonProgress((prev) => ({ ...prev, [lesson.id]: data }));
-    }
+    if (data) setLessonProgress((prev) => ({ ...prev, [lesson.id]: data }));
 
     if (field === "completed" && nextVal) {
       const ch = chapters.find((c) => c.id === lesson.chapter_id);
@@ -313,12 +312,7 @@ export default function CommerceOSApp() {
           )
           .select()
           .single();
-        if (mData) {
-          setMasteryRows((prev) => {
-            const others = prev.filter((x) => x.chapter_id !== ch.id);
-            return [...others, mData];
-          });
-        }
+        if (mData) setMasteryRows((prev) => [...prev.filter((x) => x.chapter_id !== ch.id), mData]);
       }
     }
   };
@@ -352,9 +346,7 @@ export default function CommerceOSApp() {
     setExamAnswers(updated);
     if (!activeExamId) return;
     const { error } = await supabase.from("exam_attempts").update({ answers: updated }).eq("id", activeExamId);
-    if (!error) {
-      setSavedAck((prev) => ({ ...prev, [questionId]: new Date().toLocaleTimeString() }));
-    }
+    if (!error) setSavedAck((prev) => ({ ...prev, [questionId]: new Date().toLocaleTimeString() }));
   };
 
   const handleFinalizeExam = async () => {
@@ -395,13 +387,15 @@ export default function CommerceOSApp() {
     }
   };
 
-  const handleSendTutor = (e: React.FormEvent) => {
+  const handleSendTutor = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!tutorInput.trim()) return;
+    if (!tutorInput.trim() || tutorSending) return;
     const query = tutorInput.trim();
     setTutorInput("");
+    setTutorSending(true);
+    setTutorHistory((prev) => [...prev, { role: "user", content: query, sources: [] }]);
 
-    // Grounded retrieval against real Supabase lessons
+    // Grounded retrieval from Supabase lessons
     const terms = query.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
     const ranked = [...lessons]
       .map((l) => {
@@ -412,38 +406,33 @@ export default function CommerceOSApp() {
       .sort((a, b) => b.score - a.score);
 
     const best = ranked[0]?.l;
-    let answer = "";
-    const sources: any[] = [];
-    if (best) {
-      sources.push({ title: best.title, provenance: best.source_provenance, version: best.version });
-      if (tutorMode === "hint") {
-        answer = `**Progressive Hint (${lang.toUpperCase()})**\nFocus on **${best.title}**.\n1. Key concept: ${(best.key_notes || [])[0] || "Apply the NCERT definition."}\n2. Try solving the next step and verify with the CBSE formula.`;
-      } else {
-        const notes = (best.key_notes || []).map((n: string) => `• ${n}`).join("\n");
-        const forms = (best.formulas || []).map((f: any) => `• **${f.name}**: \`${f.expression}\``).join("\n");
-        answer = `**Grounded CBSE Explanation — ${best.title}**\n\n${notes}${forms ? `\n\n**Formulas:**\n${forms}` : ""}`;
+    const sources = best ? [{ title: best.title, provenance: best.source_provenance }] : [];
+    const context = best ? `${best.title}\n${best.content_markdown}` : "";
+
+    try {
+      const res = await fetch("/api/tutor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: query, context, language: lang, mode: tutorMode }),
+      });
+      const data = await res.json();
+      if (data.answer) {
+        setTutorHistory((prev) => [
+          ...prev,
+          { role: "assistant", content: data.answer, sources, provider: data.provider },
+        ]);
+        setTutorSending(false);
+        return;
       }
-    } else {
-      answer = "No matching lesson found in the CBSE 2026–27 repository yet.";
+    } catch {
+      // fall through to grounded fallback
     }
 
-    setTutorHistory((prev) => [
-      ...prev,
-      { role: "user", content: query, sources: [] },
-      { role: "assistant", content: answer, sources },
-    ]);
-  };
-
-  const handlePublishLesson = async (lessonId: number, status: string) => {
-    const { data } = await supabase
-      .from("lessons")
-      .update({ status, updated_at: new Date().toISOString() })
-      .eq("id", lessonId)
-      .select()
-      .single();
-    if (data) {
-      setLessons((prev) => prev.map((l) => (l.id === lessonId ? data : l)));
-    }
+    const fallback = best
+      ? `### ${best.title}\n\n${(best.key_notes || []).map((n: string) => `- ${n}`).join("\n")}`
+      : "Please try asking a specific CBSE Class XII Commerce question (Accountancy, BST, Economics, Applied Maths, IP, or Political Science).";
+    setTutorHistory((prev) => [...prev, { role: "assistant", content: fallback, sources, provider: "grounded" }]);
+    setTutorSending(false);
   };
 
   const formatClock = (secs: number) => {
@@ -463,42 +452,38 @@ export default function CommerceOSApp() {
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="text-center space-y-3">
           <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm font-medium text-slate-600">Connecting to Supabase Cloud (ap-south-1)...</p>
+          <p className="text-sm font-medium text-slate-600">Loading ArthaClass...</p>
         </div>
       </div>
     );
   }
 
-  // REAL SUPABASE AUTH GATE (No mock/demo auto-login)
   if (!session) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 space-y-6">
+      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white rounded-3xl shadow-2xl p-8 space-y-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-md shadow-indigo-600/30">
               <GraduationCap className="w-6 h-6 text-white" />
             </div>
             <div>
               <h1 className="text-xl font-bold text-slate-900">ArthaClass</h1>
-              <p className="text-xs text-slate-500 flex items-center gap-1">
-                <Database className="w-3 h-3 text-emerald-600" />
-                CBSE Class XII Commerce (2026–27) · Master Clearly
-              </p>
+              <p className="text-xs text-slate-500">CBSE Class XII Commerce (2026–27) · Master Clearly</p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-lg">
+          <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
             <button
               onClick={() => setAuthMode("signup")}
-              className={`py-2 text-xs font-semibold rounded-md transition ${
+              className={`py-2 text-xs font-semibold rounded-lg transition ${
                 authMode === "signup" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"
               }`}
             >
-              Create Student Account
+              Create Account
             </button>
             <button
               onClick={() => setAuthMode("signin")}
-              className={`py-2 text-xs font-semibold rounded-md transition ${
+              className={`py-2 text-xs font-semibold rounded-lg transition ${
                 authMode === "signin" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"
               }`}
             >
@@ -509,51 +494,49 @@ export default function CommerceOSApp() {
           <form onSubmit={handleAuthSubmit} className="space-y-4">
             {authMode === "signup" && (
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
                 <input
                   type="text"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Dheena Dhayalan"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  placeholder="Your name"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
             )}
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Email Address</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="student@school.edu"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Password (min 6 chars)</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Password</label>
               <input
                 type="password"
                 required
                 minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="Min 6 characters"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
-
             {authError && (
-              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">{authError}</div>
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">{authError}</div>
             )}
-
             <button
               type="submit"
               disabled={authBusy}
-              className="w-full py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+              className="w-full py-3 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 disabled:opacity-50 shadow-sm"
             >
-              {authBusy ? "Please wait..." : authMode === "signup" ? "Create Account & Enter Platform" : "Sign In"}
+              {authBusy ? "Please wait..." : authMode === "signup" ? "Start Learning Free" : "Sign In"}
             </button>
           </form>
         </div>
@@ -561,7 +544,6 @@ export default function CommerceOSApp() {
     );
   }
 
-  // Guided 2-Step Onboarding Wizard for new Class XII students
   if (profile && profile.onboarding_completed === false) {
     return (
       <OnboardingWizard
@@ -595,129 +577,122 @@ export default function CommerceOSApp() {
     masteryRows.length > 0
       ? Math.round((masteryRows.reduce((acc, m) => acc + Number(m.mastery_score || 0), 0) / masteryRows.length) * 10) / 10
       : 0;
-  const daysToExam = Math.max(
-    0,
-    Math.ceil((new Date("2027-02-16").getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-  );
-
-  const navItems: { id: TabId; label: string; icon: React.ReactNode }[] = [
-    { id: "dashboard", label: t(lang, "navDashboard"), icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: "subjects", label: t(lang, "navSubjects"), icon: <BookOpen className="w-4 h-4" /> },
-    { id: "resources", label: "Official CBSE / NCERT", icon: <ExternalLink className="w-4 h-4" /> },
-    { id: "exams", label: t(lang, "navExams"), icon: <FileText className="w-4 h-4" /> },
-    { id: "tutor", label: t(lang, "navTutor"), icon: <MessageSquare className="w-4 h-4" /> },
-    { id: "analytics", label: t(lang, "navAnalytics"), icon: <BarChart3 className="w-4 h-4" /> },
-  ];
-
+  const daysToExam = Math.max(0, Math.ceil((new Date("2027-02-16").getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
   const nextLesson = lessons.find((l) => !lessonProgress[l.id]?.completed) || lessons[0];
 
+  const navItems: { id: TabId; label: string; icon: React.ReactNode }[] = [
+    { id: "dashboard", label: "Home", icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: "subjects", label: "Subjects", icon: <BookOpen className="w-4 h-4" /> },
+    { id: "exams", label: "Board Exams", icon: <FileText className="w-4 h-4" /> },
+    { id: "tutor", label: "AI Tutor", icon: <Sparkles className="w-4 h-4" /> },
+    { id: "resources", label: "CBSE PDFs", icon: <ExternalLink className="w-4 h-4" /> },
+    { id: "analytics", label: "Progress", icon: <BarChart3 className="w-4 h-4" /> },
+  ];
+
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-slate-50">
-      {/* Sidebar */}
-      <aside className="w-full lg:w-64 bg-slate-900 text-slate-100 flex flex-col shrink-0">
-        <div className="p-5 border-b border-slate-800 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0">
-            <GraduationCap className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <h1 className="font-bold text-base tracking-tight leading-tight">ArthaClass</h1>
-            <span className="text-[11px] text-indigo-300 font-medium">Class XII Commerce · 2026–27</span>
-          </div>
-        </div>
+    <div className="min-h-screen bg-[#F8FAFC] pb-20 md:pb-10">
+      {/* Sleek Sticky Top Navbar */}
+      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          {/* Brand */}
+          <button onClick={() => setActiveTab("dashboard")} className="flex items-center gap-2.5 text-left shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center shadow-sm shadow-indigo-600/20">
+              <GraduationCap className="w-5 h-5 text-white" />
+            </div>
+            <div className="hidden sm:block">
+              <div className="font-bold text-slate-900 text-sm leading-none">ArthaClass</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">CBSE XII · 2026–27</div>
+            </div>
+          </button>
 
-        <nav className="p-3 space-y-1 flex-1 overflow-x-auto lg:overflow-visible flex lg:flex-col gap-1">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab(item.id)}
-              className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition whitespace-nowrap ${
-                activeTab === item.id
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "text-slate-300 hover:bg-slate-800 hover:text-white"
-              }`}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </nav>
-
-        <div className="p-4 border-t border-slate-800 space-y-3">
-          <div className="flex items-center gap-1.5 text-xs text-slate-400">
-            <Globe className="w-3.5 h-3.5" />
-            <span>Language / भाषा / மொழி</span>
-          </div>
-          <div className="grid grid-cols-3 gap-1.5">
-            {(
-              [
-                { code: "en", label: "EN" },
-                { code: "hi", label: "हिन्दी" },
-                { code: "ta", label: "தமிழ்" },
-              ] as const
-            ).map((l) => (
+          {/* Desktop Centered Pill Navigation */}
+          <nav className="hidden md:flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl">
+            {navItems.map((item) => (
               <button
-                key={l.code}
-                onClick={() => setLang(l.code)}
-                className={`py-1.5 rounded text-xs font-semibold transition ${
-                  lang === l.code ? "bg-indigo-500 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                  activeTab === item.id
+                    ? "bg-white text-indigo-700 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                {l.label}
+                {item.icon}
+                <span>{item.label}</span>
               </button>
             ))}
-          </div>
-          <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
-            <div className="text-xs text-slate-400 truncate">
-              <div className="font-medium text-slate-200 truncate">{profile?.full_name || "Student"}</div>
-              <div className="truncate">{session.user.email}</div>
+          </nav>
+
+          {/* Right Controls: Live Focus Timer Pill + Language + Profile */}
+          <div className="flex items-center gap-2">
+            {/* Compact Focus Timer */}
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-xs">
+              <Clock className={`w-3.5 h-3.5 ${timerRunning ? "text-emerald-600 animate-pulse" : "text-slate-500"}`} />
+              <span className="font-mono font-bold text-slate-800">{formatClock(timerSeconds)}</span>
+              <button
+                onClick={() => setTimerRunning((r) => !r)}
+                className="p-1 rounded-full bg-indigo-600 text-white hover:bg-indigo-700"
+                title={timerRunning ? "Pause timer" : "Start focus timer"}
+              >
+                {timerRunning ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
+              </button>
+              {timerSeconds > 0 && (
+                <button
+                  onClick={handleSaveStudySession}
+                  className="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-semibold"
+                >
+                  Save
+                </button>
+              )}
+              {timerSavedMsg && <span className="text-[10px] text-emerald-600 font-semibold">{timerSavedMsg}</span>}
             </div>
+
+            {/* Compact Language Switcher */}
+            <div className="hidden sm:flex items-center bg-slate-100 rounded-lg p-0.5 text-[11px] font-semibold">
+              {(["en", "hi", "ta"] as const).map((code) => (
+                <button
+                  key={code}
+                  onClick={() => setLang(code)}
+                  className={`px-2 py-1 rounded-md transition ${
+                    lang === code ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-500 hover:text-slate-800"
+                  }`}
+                >
+                  {code === "en" ? "EN" : code === "hi" ? "हिं" : "த"}
+                </button>
+              ))}
+            </div>
+
             <button
               onClick={handleSignOut}
               title="Sign Out"
-              className="p-1.5 rounded bg-slate-800 text-slate-300 hover:text-white hover:bg-rose-600"
+              className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition"
             >
               <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>
-      </aside>
+      </header>
 
-      {/* Main Content */}
-      <main className="flex-1 p-5 lg:p-8 max-w-6xl w-full mx-auto space-y-6">
-        {/* DASHBOARD */}
+      {/* Main Content Container */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {/* HOME / DASHBOARD */}
         {activeTab === "dashboard" && (
           <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-2xl font-bold text-slate-900">
-                  {t(lang, "welcomeBack")}, {profile?.full_name?.split(" ")[0]}
-                </h2>
-                <p className="text-sm text-slate-500">
-                  CBSE Class XII Commerce (2026–27) · Synced with Supabase PostgreSQL (RLS enabled)
-                </p>
-              </div>
-              <button
-                onClick={() => setActiveTab("resources")}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700"
-              >
-                <ExternalLink className="w-4 h-4" />
-                Official CBSE 2026–27 PDFs
-              </button>
-            </div>
-
-            {/* Hero Next Best Action Card */}
+            {/* Hero Next Best Action */}
             {nextLesson && (
-              <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-indigo-900 text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div className="space-y-2">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-[11px] font-semibold text-indigo-200">
+              <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-indigo-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="space-y-2.5">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-indigo-200">
                     <Sparkles className="w-3.5 h-3.5" />
-                    RECOMMENDED NEXT STEP · {nextLesson.estimated_minutes} MIN
+                    NEXT BEST STEP · {nextLesson.estimated_minutes} MIN
                   </div>
-                  <h3 className="text-xl font-bold leading-snug">{nextLesson.title}</h3>
-                  <p className="text-xs text-indigo-200/90 max-w-xl">
-                    {nextLesson.source_provenance} · Includes formatted CBSE Journal/Conversion tables &amp; exam value points.
+                  <h2 className="text-2xl font-bold tracking-tight">
+                    Hi {profile?.full_name?.split(" ")[0]}, ready to master {nextLesson.title}?
+                  </h2>
+                  <p className="text-sm text-indigo-200/90 max-w-xl">
+                    {nextLesson.source_provenance} · Formatted CBSE tables, Working Notes &amp; exam value points.
                   </p>
-                  <div className="pt-2">
+                  <div className="pt-2 flex flex-wrap gap-3">
                     <button
                       onClick={() => {
                         const ch = chapters.find((c) => c.id === nextLesson.chapter_id);
@@ -728,123 +703,102 @@ export default function CommerceOSApp() {
                       }}
                       className="px-5 py-2.5 bg-white text-indigo-950 text-sm font-bold rounded-xl hover:bg-indigo-50 transition inline-flex items-center gap-2 shadow-sm"
                     >
-                      <BookOpen className="w-4 h-4" />
-                      Start Studying Now
+                      Continue Lesson <ArrowRight className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => setActiveTab("exams")}
+                      className="px-5 py-2.5 bg-white/10 text-white border border-white/20 text-sm font-semibold rounded-xl hover:bg-white/20 transition"
+                    >
+                      Take Board Mock
                     </button>
                   </div>
                 </div>
-                <div className="bg-white/10 backdrop-blur-xs rounded-2xl p-4 flex items-center gap-4 shrink-0 border border-white/10">
+                <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 flex items-center gap-4 shrink-0 border border-white/10">
                   <div className="bg-white rounded-full p-1">
-                    <MasteryRing score={overallMastery} size={80} label="Mastery" />
+                    <MasteryRing score={overallMastery} size={82} label="Mastery" />
                   </div>
                   <div className="text-xs space-y-1">
-                    <div className="text-indigo-200 font-medium">Target: {profile?.target_score || 95}%</div>
-                    <div className="font-bold text-white text-base">{daysToExam} days left</div>
-                    <div className="text-[11px] text-indigo-200">CBSE Boards · Feb 2027</div>
+                    <div className="text-indigo-200 font-medium">Goal: {profile?.target_score || 95}%</div>
+                    <div className="font-bold text-white text-lg">{daysToExam} days</div>
+                    <div className="text-[11px] text-indigo-200">to CBSE Boards</div>
                   </div>
                 </div>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white p-4 rounded-xl border border-slate-200">
-                <div className="text-xs font-medium text-slate-500">{t(lang, "daysToExam")}</div>
-                <div className="mt-1 text-2xl font-bold text-slate-900">{daysToExam}</div>
-                <div className="text-xs text-indigo-600 mt-1">CBSE Boards: Feb 16, 2027</div>
+            {/* Quick Subject Pills */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-900">Your Class XII Subjects</h3>
+                <button onClick={() => setActiveTab("subjects")} className="text-xs font-semibold text-indigo-600 hover:underline">
+                  View all {subjects.length} →
+                </button>
               </div>
-              <div className="bg-white p-4 rounded-xl border border-slate-200">
-                <div className="text-xs font-medium text-slate-500">{t(lang, "overallMastery")}</div>
-                <div className="mt-1 text-2xl font-bold text-emerald-600">{overallMastery}%</div>
-                <div className="text-[11px] text-slate-400 mt-1">{t(lang, "masteryFormula")}</div>
-              </div>
-              <div className="bg-white p-4 rounded-xl border border-slate-200">
-                <div className="text-xs font-medium text-slate-500">{t(lang, "planAdherence")}</div>
-                <div className="mt-1 text-2xl font-bold text-indigo-600">{adherencePct}%</div>
-                <div className="text-xs text-slate-500 mt-1">
-                  {completedTasks}/{tasks.length} tasks done
-                </div>
-              </div>
-              <div className="bg-white p-4 rounded-xl border border-slate-200">
-                <div className="text-xs font-medium text-slate-500 flex items-center justify-between">
-                  <span>{t(lang, "studyTimer")}</span>
-                  <Clock className="w-3.5 h-3.5 text-indigo-500" />
-                </div>
-                <div className="mt-1 text-2xl font-mono font-bold text-slate-900">{formatClock(timerSeconds)}</div>
-                <div className="mt-2 flex items-center gap-1.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                {subjects.slice(0, 5).map((sub) => (
                   <button
-                    onClick={() => setTimerRunning((r) => !r)}
-                    className="px-2.5 py-1 bg-indigo-600 text-white rounded text-xs font-medium flex items-center gap-1"
+                    key={sub.id}
+                    onClick={() => {
+                      setSelectedSubject(sub);
+                      const firstCh = chapters.find((c) => c.subject_id === sub.id);
+                      const firstLes = lessons.find((l) => l.chapter_id === firstCh?.id);
+                      if (firstLes) setActiveLesson(firstLes);
+                      setActiveTab("subjects");
+                    }}
+                    className="bg-white p-4 rounded-2xl border border-slate-200/90 hover:border-indigo-400 hover:shadow-sm transition text-left space-y-1.5"
                   >
-                    {timerRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-                    {timerRunning ? "Pause" : "Start"}
+                    <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-bold">
+                      {sub.code} · {sub.cbse_code}
+                    </span>
+                    <div className="font-bold text-sm text-slate-900 truncate">{subjectName(sub)}</div>
+                    <div className="text-[11px] text-slate-500">{sub.total_marks} Marks Theory</div>
                   </button>
-                  {timerSeconds > 0 && (
-                    <button
-                      onClick={handleSaveStudySession}
-                      className="px-2.5 py-1 bg-emerald-600 text-white rounded text-xs font-medium"
-                    >
-                      Save
-                    </button>
-                  )}
-                  {timerSeconds > 0 && (
-                    <button
-                      onClick={() => {
-                        setTimerRunning(false);
-                        setTimerSeconds(0);
-                      }}
-                      className="p-1 text-slate-400 hover:text-slate-600"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-                {timerSavedMsg && <div className="text-[11px] text-emerald-600 mt-1">{timerSavedMsg}</div>}
+                ))}
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-slate-900 flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-indigo-600" />
-                  {t(lang, "todaysPlan")}
-                </h3>
+            {/* Today's Study Plan */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-bold text-slate-900 flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-indigo-600" />
+                    {t(lang, "todaysPlan")} ({adherencePct}% done)
+                  </h3>
+                </div>
                 <button
                   onClick={handleRegeneratePlan}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 rounded-lg hover:bg-indigo-100"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 rounded-xl hover:bg-indigo-100"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
-                  {t(lang, "recalculatePlan")}
+                  Reschedule
                 </button>
               </div>
-              <div className="space-y-2.5">
-                {tasks.slice(0, 6).map((task) => (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {tasks.slice(0, 4).map((task) => (
                   <div
                     key={task.id}
-                    className={`p-3.5 rounded-lg border flex items-center justify-between gap-3 ${
-                      task.status === "completed" ? "bg-emerald-50/60 border-emerald-200" : "bg-slate-50 border-slate-200"
+                    className={`p-4 rounded-xl border flex items-center justify-between gap-3 ${
+                      task.status === "completed" ? "bg-emerald-50/60 border-emerald-200" : "bg-slate-50/70 border-slate-200"
                     }`}
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-indigo-100 text-indigo-700">
                           {task.subject_code}
                         </span>
-                        <span className="text-xs text-slate-500 capitalize">{task.task_type}</span>
-                        <span className="text-xs text-slate-400">· {task.planned_minutes} min</span>
+                        <span className="text-xs text-slate-500">{task.planned_minutes}m</span>
                       </div>
-                      <div className="font-medium text-sm text-slate-900 mt-1">{task.title}</div>
+                      <div className="font-semibold text-sm text-slate-900 mt-1 truncate">{task.title}</div>
                     </div>
                     {task.status === "completed" ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                        <CheckCircle2 className="w-4 h-4" />
-                        {t(lang, "completed")}
-                      </span>
+                      <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
                     ) : (
                       <button
                         onClick={() => handleCompleteTask(task)}
-                        className="px-3 py-1.5 bg-white border border-slate-300 text-slate-700 text-xs font-medium rounded-lg hover:bg-indigo-600 hover:text-white"
+                        className="px-3 py-1.5 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg hover:bg-indigo-600 hover:text-white hover:border-indigo-600 transition shrink-0"
                       >
-                        {t(lang, "markComplete")}
+                        Done
                       </button>
                     )}
                   </div>
@@ -854,88 +808,43 @@ export default function CommerceOSApp() {
           </div>
         )}
 
-        {/* OFFICIAL CBSE / NCERT INTERNET RESOURCES TAB */}
-        {activeTab === "resources" && (
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900">Official CBSE (2026–27) & NCERT Resources</h2>
-              <p className="text-sm text-slate-500">
-                Verified links pulled directly from <code className="text-indigo-600">cbseacademic.nic.in</code> and{" "}
-                <code className="text-indigo-600">ncert.nic.in</code>, stored in Supabase.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {resources.map((res) => (
-                <a
-                  key={res.id}
-                  href={res.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-white rounded-xl border border-slate-200 p-5 hover:border-indigo-400 hover:shadow-sm transition flex flex-col justify-between gap-3"
-                >
-                  <div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold uppercase">
-                        {res.resource_type.replace("_", " ")}
-                      </span>
-                      <span className="text-slate-400">{res.source_org} · {res.academic_session}</span>
-                    </div>
-                    <h3 className="font-semibold text-slate-900 mt-2">{res.title}</h3>
-                    <p className="text-xs text-slate-600 mt-1">{res.description}</p>
-                  </div>
-                  <div className="text-xs font-semibold text-indigo-600 flex items-center gap-1">
-                    <span>Open Official Document</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </div>
-                </a>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* SUBJECTS & LESSONS TAB */}
+        {/* SUBJECTS & LESSONS */}
         {activeTab === "subjects" && (
-          <div className="space-y-6">
-            <h2 className="text-2xl font-bold text-slate-900">{t(lang, "navSubjects")}</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="space-y-5">
+            {/* Horizontal Subject Switcher Pills */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
               {subjects.map((sub) => (
                 <button
                   key={sub.id}
                   onClick={() => {
                     setSelectedSubject(sub);
-                    setActiveLesson(null);
+                    const subChapters = chapters.filter((c) => c.subject_id === sub.id);
+                    const firstLes = lessons.find((l) => subChapters.some((c) => c.id === l.chapter_id));
+                    setActiveLesson(firstLes || null);
                   }}
-                  className={`text-left p-4 rounded-xl border transition ${
+                  className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition border ${
                     selectedSubject?.id === sub.id
-                      ? "bg-indigo-50 border-indigo-500 ring-1 ring-indigo-500"
-                      : "bg-white border-slate-200 hover:border-indigo-300"
+                      ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+                      : "bg-white text-slate-700 border-slate-200 hover:border-indigo-300"
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="px-2 py-0.5 text-xs font-bold rounded bg-slate-100 text-slate-700">
-                      {sub.code} ({sub.cbse_code})
-                    </span>
-                    <span className="text-[11px] font-medium text-slate-500">
-                      {sub.is_optional_math ? "Optional" : "Core"} · {sub.total_marks}m
-                    </span>
-                  </div>
-                  <div className="mt-2 font-semibold text-slate-900">{subjectName(sub)}</div>
-                  <p className="mt-1 text-xs text-slate-500 line-clamp-2">{sub.description}</p>
+                  {subjectName(sub)} ({sub.cbse_code})
                 </button>
               ))}
             </div>
 
             {selectedSubject && (
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-slate-900">{subjectName(selectedSubject)}</h3>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                {/* Chapter Roadmap Sidebar */}
+                <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 p-4 space-y-3 h-fit">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                    <h3 className="font-bold text-sm text-slate-900">{subjectName(selectedSubject)}</h3>
                     {selectedSubject.syllabus_url && (
                       <a
                         href={selectedSubject.syllabus_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs text-indigo-600 hover:underline flex items-center gap-1"
+                        className="text-xs font-semibold text-indigo-600 hover:underline flex items-center gap-1"
                       >
                         Syllabus PDF <ExternalLink className="w-3 h-3" />
                       </a>
@@ -944,27 +853,27 @@ export default function CommerceOSApp() {
                   {chapters
                     .filter((ch) => ch.subject_id === selectedSubject.id)
                     .map((ch) => (
-                      <div key={ch.id} className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
-                        <div className="flex items-center justify-between text-xs text-slate-500">
+                      <div key={ch.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
                           <span>Unit {ch.order_index}</span>
-                          <span>{ch.weightage_marks} marks</span>
+                          <span className="text-indigo-600">{ch.weightage_marks} Marks</span>
                         </div>
-                        <div className="font-medium text-sm text-slate-900">{ch.title}</div>
+                        <div className="font-semibold text-xs text-slate-900">{ch.title}</div>
                         <div className="space-y-1">
                           {lessons
-                            .filter((l) => l.chapter_id === ch.id && l.status === "published")
+                            .filter((l) => l.chapter_id === ch.id)
                             .map((l) => (
                               <button
                                 key={l.id}
                                 onClick={() => setActiveLesson(l)}
-                                className={`w-full text-left px-2.5 py-1.5 rounded text-xs font-medium flex items-center justify-between ${
+                                className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium flex items-center justify-between transition ${
                                   activeLesson?.id === l.id
-                                    ? "bg-indigo-600 text-white"
-                                    : "bg-white text-indigo-700 border border-indigo-100 hover:bg-indigo-50"
+                                    ? "bg-indigo-600 text-white shadow-xs"
+                                    : "bg-white text-slate-700 border border-slate-200 hover:border-indigo-300"
                                 }`}
                               >
                                 <span className="truncate">{l.title}</span>
-                                <span>{l.estimated_minutes}m</span>
+                                {lessonProgress[l.id]?.completed && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
                               </button>
                             ))}
                         </div>
@@ -972,36 +881,45 @@ export default function CommerceOSApp() {
                     ))}
                 </div>
 
-                <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-6">
+                {/* Clean Editorial Lesson Reader */}
+                <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-8">
                   {!activeLesson ? (
-                    <div className="text-center py-12 text-slate-400 text-sm">Select a lesson to view NCERT notes & formulas.</div>
+                    <div className="text-center py-16 text-slate-400 text-sm">
+                      Choose a chapter lesson on the left to begin studying.
+                    </div>
                   ) : (
-                    <div className="space-y-5">
-                      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+                    <div className="space-y-6">
+                      <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
                         <div>
-                          <div className="text-xs font-medium text-indigo-600">
-                            {activeLesson.source_provenance} · v{activeLesson.version}
-                          </div>
-                          <h3 className="text-xl font-bold text-slate-900 mt-1">{activeLesson.title}</h3>
+                          <div className="text-xs font-semibold text-indigo-600">{activeLesson.source_provenance}</div>
+                          <h2 className="text-2xl font-bold text-slate-900 mt-1">{activeLesson.title}</h2>
                         </div>
                         <div className="flex items-center gap-2">
                           <button
+                            onClick={() => {
+                              setTutorInput(`Explain "${activeLesson.title}" with a CBSE Board exam example`);
+                              setActiveTab("tutor");
+                            }}
+                            className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 flex items-center gap-1"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" /> Ask AI Tutor
+                          </button>
+                          <button
                             onClick={() => handleToggleLessonProgress(activeLesson, "bookmarked")}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1 ${
+                            className={`p-2 rounded-xl border ${
                               lessonProgress[activeLesson.id]?.bookmarked
                                 ? "bg-amber-50 border-amber-300 text-amber-700"
-                                : "bg-white border-slate-300 text-slate-600"
+                                : "bg-white border-slate-200 text-slate-500"
                             }`}
                           >
-                            <Bookmark className="w-3.5 h-3.5" />
-                            {lessonProgress[activeLesson.id]?.bookmarked ? "Bookmarked" : "Bookmark"}
+                            <Bookmark className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleToggleLessonProgress(activeLesson, "completed")}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 ${
+                            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 ${
                               lessonProgress[activeLesson.id]?.completed
                                 ? "bg-emerald-600 text-white"
-                                : "bg-indigo-600 text-white hover:bg-indigo-700"
+                                : "bg-slate-900 text-white hover:bg-indigo-600"
                             }`}
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -1009,20 +927,25 @@ export default function CommerceOSApp() {
                           </button>
                         </div>
                       </div>
+
                       <MarkdownLesson content={activeLesson.content_markdown} />
+
                       {activeLesson.key_notes?.length > 0 && (
-                        <div className="bg-indigo-50/70 border border-indigo-100 rounded-lg p-4 space-y-2">
-                          <div className="text-xs font-bold uppercase text-indigo-800">CBSE Value Points</div>
-                          <ul className="list-disc pl-5 text-sm text-slate-700 space-y-1">
+                        <div className="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-5 space-y-2">
+                          <div className="text-xs font-bold uppercase tracking-wider text-indigo-800">
+                            CBSE Marking Scheme Value Points
+                          </div>
+                          <ul className="list-disc pl-5 text-sm text-slate-700 space-y-1.5">
                             {activeLesson.key_notes.map((n: string, i: number) => (
                               <li key={i}>{n}</li>
                             ))}
                           </ul>
                         </div>
                       )}
+
                       {activeLesson.formulas?.length > 0 && (
-                        <div className="bg-slate-900 text-slate-100 rounded-lg p-4 space-y-2">
-                          <div className="text-xs font-bold uppercase text-indigo-300">Formula Library</div>
+                        <div className="bg-slate-900 text-slate-100 rounded-2xl p-5 space-y-2.5">
+                          <div className="text-xs font-bold uppercase tracking-wider text-indigo-300">Formula Cheat-Sheet</div>
                           {activeLesson.formulas.map((f: any, i: number) => (
                             <div key={i} className="text-sm flex flex-col sm:flex-row sm:justify-between gap-1">
                               <span className="font-medium text-slate-200">{f.name}</span>
@@ -1039,37 +962,33 @@ export default function CommerceOSApp() {
           </div>
         )}
 
-        {/* EXAMS TAB */}
+        {/* BOARD EXAMS */}
         {activeTab === "exams" && (
           <div className="space-y-6">
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900">{t(lang, "navExams")}</h2>
-              <p className="text-sm text-slate-500">
-                Real Supabase persistence · Autosave · Deterministic Accountancy & CBSE Rubric Evaluation
-              </p>
-            </div>
-
             {!activeExamId && (
-              <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
-                <h3 className="font-bold text-slate-900">
-                  CBSE Class XII Commerce — Official SQP Pattern Assessment (2026–27)
-                </h3>
-                <p className="text-sm text-slate-600">
-                  Includes Accountancy MCQ & Partnership Numerical, Business Studies Case Study, and Economics National Income Numerical.
-                </p>
+              <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 space-y-5">
+                <div className="space-y-1">
+                  <span className="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">
+                    CBSE 2026–27 SQP Pattern
+                  </span>
+                  <h2 className="text-2xl font-bold text-slate-900 pt-1">CBSE Class XII Board Exam Simulator</h2>
+                  <p className="text-sm text-slate-500">
+                    Practice with Question Palette, Section filters, Mark for Review, live Supabase autosave &amp; step-wise rubric scoring.
+                  </p>
+                </div>
                 <button
                   onClick={handleStartExam}
-                  className="px-5 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700"
+                  className="px-6 py-3 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700 shadow-sm"
                 >
-                  {t(lang, "startMock")} ({questions.length} Questions)
+                  Start Board Assessment ({questions.length} Questions)
                 </button>
 
                 {examAttempts.length > 0 && (
-                  <div className="pt-4 border-t border-slate-100 space-y-2">
-                    <div className="text-xs font-bold uppercase text-slate-500">Your Past Attempts (Supabase)</div>
+                  <div className="pt-5 border-t border-slate-100 space-y-2">
+                    <div className="text-xs font-bold uppercase text-slate-400">Your Recent Attempts</div>
                     {examAttempts.slice(0, 5).map((a) => (
-                      <div key={a.id} className="flex items-center justify-between text-xs p-2.5 rounded bg-slate-50">
-                        <span>Attempt #{a.id} · {a.status}</span>
+                      <div key={a.id} className="flex items-center justify-between text-sm p-3 rounded-xl bg-slate-50">
+                        <span className="font-medium text-slate-700">Attempt #{a.id} · {a.status}</span>
                         <span className="font-bold text-indigo-700">
                           {a.total_score}/{a.max_score} ({a.percentage}%)
                         </span>
@@ -1094,9 +1013,9 @@ export default function CommerceOSApp() {
 
             {examResult && (
               <div className="space-y-4">
-                <div className="bg-emerald-900 text-white rounded-xl p-6 flex items-center justify-between">
+                <div className="bg-emerald-900 text-white rounded-2xl p-6 flex items-center justify-between">
                   <div>
-                    <div className="text-xs text-emerald-200 uppercase">Saved to Supabase · Attempt #{examResult.id}</div>
+                    <div className="text-xs text-emerald-200 uppercase font-semibold">CBSE Rubric Evaluation Complete</div>
                     <div className="text-3xl font-bold mt-1">
                       {examResult.total_score} / {examResult.max_score} ({examResult.percentage}%)
                     </div>
@@ -1106,19 +1025,19 @@ export default function CommerceOSApp() {
                       setActiveExamId(null);
                       setExamResult(null);
                     }}
-                    className="px-4 py-2 bg-white text-emerald-900 text-sm font-semibold rounded-lg"
+                    className="px-4 py-2 bg-white text-emerald-900 text-sm font-bold rounded-xl"
                   >
-                    Back to Exams
+                    Done
                   </button>
                 </div>
                 {(examResult.results || []).map((r: any, i: number) => (
-                  <div key={i} className="bg-white rounded-xl border border-slate-200 p-5 space-y-2">
+                  <div key={i} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-2">
                     <div className="flex justify-between text-xs font-bold">
-                      <span>Q{i + 1} · {r.question_type}</span>
+                      <span className="uppercase text-slate-500">Q{i + 1} · {r.question_type}</span>
                       <span className="text-indigo-700">{r.marks_awarded} / {r.max_marks} marks</span>
                     </div>
-                    <p className="text-sm font-medium">{r.prompt}</p>
-                    <p className="text-xs text-emerald-700">{r.evaluation_feedback}</p>
+                    <p className="text-sm font-semibold text-slate-900">{r.prompt}</p>
+                    <p className="text-xs text-emerald-700 font-medium">{r.evaluation_feedback}</p>
                   </div>
                 ))}
               </div>
@@ -1126,34 +1045,66 @@ export default function CommerceOSApp() {
           </div>
         )}
 
-        {/* AI TUTOR TAB */}
+        {/* LIVE GROQ AI TUTOR */}
         {activeTab === "tutor" && (
-          <div className="bg-white rounded-xl border border-slate-200 flex flex-col h-[75vh]">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-              <div className="font-bold text-slate-900 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-indigo-600" />
-                Grounded CBSE AI Tutor (Supabase Repository)
+          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs flex flex-col h-[76vh] overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="font-bold text-sm text-slate-900">ArthaClass AI Tutor</div>
+                  <div className="text-[11px] text-slate-500">Powered by Llama 3.3 70B · Grounded in CBSE 2026–27</div>
+                </div>
               </div>
-              <div className="flex gap-1.5">
+              <div className="flex gap-1 bg-slate-200/70 p-1 rounded-xl">
                 <button
                   onClick={() => setTutorMode("explain")}
-                  className={`px-3 py-1 rounded text-xs font-medium ${tutorMode === "explain" ? "bg-indigo-600 text-white" : "bg-slate-100"}`}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold ${tutorMode === "explain" ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600"}`}
                 >
-                  {t(lang, "explainMode")}
+                  Explain
                 </button>
                 <button
                   onClick={() => setTutorMode("hint")}
-                  className={`px-3 py-1 rounded text-xs font-medium ${tutorMode === "hint" ? "bg-indigo-600 text-white" : "bg-slate-100"}`}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold ${tutorMode === "hint" ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600"}`}
                 >
-                  {t(lang, "hintMode")}
+                  Step Hint
                 </button>
               </div>
             </div>
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+              {tutorHistory.length === 0 && (
+                <div className="text-center py-12 space-y-4">
+                  <p className="text-sm font-medium text-slate-600">Ask any Class XII Commerce doubt — get step-by-step CBSE answers.</p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {[
+                      "Explain P&L Appropriation Account with a Journal Entry",
+                      "How do I calculate Primary Deficit in Economics?",
+                      "Difference between WHERE and HAVING in SQL (IP 065)",
+                    ].map((p) => (
+                      <button
+                        key={p}
+                        onClick={() => setTutorInput(p)}
+                        className="px-3.5 py-2 bg-indigo-50 text-indigo-700 text-xs font-semibold rounded-xl hover:bg-indigo-100 transition"
+                      >
+                        {p}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {tutorHistory.map((m, i) => (
                 <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-                  <div className={`max-w-[85%] rounded-xl p-3.5 text-sm whitespace-pre-line ${m.role === "user" ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-800"}`}>
-                    <div>{m.content}</div>
+                  <div
+                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
+                      m.role === "user"
+                        ? "bg-indigo-600 text-white"
+                        : "bg-slate-50 text-slate-800 border border-slate-200"
+                    }`}
+                  >
+                    {m.role === "user" ? m.content : <MarkdownLesson content={m.content} />}
                     {m.sources?.length > 0 && (
                       <div className="mt-2 pt-2 border-t border-slate-200 text-[11px] text-slate-500">
                         Source: {m.sources[0].title} ({m.sources[0].provenance})
@@ -1162,57 +1113,93 @@ export default function CommerceOSApp() {
                   </div>
                 </div>
               ))}
+              {tutorSending && (
+                <div className="text-xs text-slate-400 animate-pulse">ArthaClass AI is thinking...</div>
+              )}
             </div>
-            <form onSubmit={handleSendTutor} className="p-3 border-t border-slate-200 flex gap-2">
+
+            <form onSubmit={handleSendTutor} className="p-3.5 border-t border-slate-100 flex gap-2 bg-white">
               <input
                 type="text"
                 value={tutorInput}
                 onChange={(e) => setTutorInput(e.target.value)}
                 placeholder={t(lang, "askTutor")}
-                className="flex-1 rounded-lg border border-slate-300 px-3.5 py-2 text-sm"
+                className="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
-              <button type="submit" className="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg">
-                {t(lang, "send")}
+              <button
+                type="submit"
+                disabled={tutorSending}
+                className="px-5 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 disabled:opacity-50 inline-flex items-center gap-1.5"
+              >
+                <Send className="w-4 h-4" /> Send
               </button>
             </form>
           </div>
         )}
 
-        {/* ANALYTICS TAB */}
-        {activeTab === "analytics" && (
-          <div className="space-y-6">
+        {/* OFFICIAL CBSE / NCERT PDFs */}
+        {activeTab === "resources" && (
+          <div className="space-y-5">
             <div>
-              <h2 className="text-2xl font-bold text-slate-900">{t(lang, "navAnalytics")}</h2>
-              <p className="text-sm text-slate-500">Formula: {t(lang, "masteryFormula")} (Persisted in Supabase)</p>
+              <h2 className="text-2xl font-bold text-slate-900">Official CBSE (2026–27) &amp; NCERT Library</h2>
+              <p className="text-sm text-slate-500">Direct links to official syllabus PDFs, SQP papers &amp; NCERT textbooks.</p>
             </div>
-            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {resources.map((res) => (
+                <a
+                  key={res.id}
+                  href={res.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-white rounded-2xl border border-slate-200/90 p-5 hover:border-indigo-400 hover:shadow-sm transition flex flex-col justify-between gap-3"
+                >
+                  <div>
+                    <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-bold uppercase">
+                      {res.resource_type.replace("_", " ")} · {res.source_org}
+                    </span>
+                    <h3 className="font-bold text-sm text-slate-900 mt-2">{res.title}</h3>
+                    <p className="text-xs text-slate-500 mt-1">{res.description}</p>
+                  </div>
+                  <div className="text-xs font-bold text-indigo-600 flex items-center gap-1">
+                    Open Official PDF <ExternalLink className="w-3.5 h-3.5" />
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* PROGRESS / ANALYTICS */}
+        {activeTab === "analytics" && (
+          <div className="space-y-5">
+            <div>
+              <h2 className="text-2xl font-bold text-slate-900">Mastery &amp; Progress</h2>
+              <p className="text-sm text-slate-500">Transparent CBSE readiness: M = 0.40A + 0.25R + 0.20C + 0.15T</p>
+            </div>
+            <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden">
               {masteryRows.length === 0 ? (
-                <div className="p-8 text-center text-sm text-slate-500">
-                  Complete a lesson or take an exam to generate your live mastery analytics in Supabase.
+                <div className="p-10 text-center text-sm text-slate-500">
+                  Mark a lesson complete or submit a Board Exam to track your chapter mastery here.
                 </div>
               ) : (
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 border-b text-xs uppercase text-slate-500">
                     <tr>
-                      <th className="p-3.5">Chapter</th>
-                      <th className="p-3.5">Mastery (M)</th>
-                      <th className="p-3.5">A (40%)</th>
-                      <th className="p-3.5">R (25%)</th>
-                      <th className="p-3.5">C (20%)</th>
-                      <th className="p-3.5">T (15%)</th>
-                      <th className="p-3.5">Signals</th>
+                      <th className="p-4">Chapter</th>
+                      <th className="p-4">Mastery</th>
+                      <th className="p-4">Accuracy</th>
+                      <th className="p-4">Retention</th>
+                      <th className="p-4">Completion</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
                     {masteryRows.map((m) => (
                       <tr key={m.id}>
-                        <td className="p-3.5 font-medium">{m.subject_code} · {m.chapter_title}</td>
-                        <td className="p-3.5 font-bold text-emerald-600">{m.mastery_score}%</td>
-                        <td className="p-3.5">{m.accuracy_score}%</td>
-                        <td className="p-3.5">{m.retention_score}%</td>
-                        <td className="p-3.5">{m.completion_score}%</td>
-                        <td className="p-3.5">{m.transfer_score}%</td>
-                        <td className="p-3.5 text-xs text-slate-500">{m.evidence_count}</td>
+                        <td className="p-4 font-semibold text-slate-900">{m.subject_code} · {m.chapter_title}</td>
+                        <td className="p-4 font-bold text-emerald-600">{m.mastery_score}%</td>
+                        <td className="p-4 text-slate-600">{m.accuracy_score}%</td>
+                        <td className="p-4 text-slate-600">{m.retention_score}%</td>
+                        <td className="p-4 text-slate-600">{m.completion_score}%</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1221,8 +1208,23 @@ export default function CommerceOSApp() {
             </div>
           </div>
         )}
-
       </main>
+
+      {/* Mobile Fixed Bottom Navigation Bar */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-5 py-2 px-1">
+        {navItems.slice(0, 5).map((item) => (
+          <button
+            key={item.id}
+            onClick={() => setActiveTab(item.id)}
+            className={`flex flex-col items-center gap-0.5 text-[10px] font-semibold ${
+              activeTab === item.id ? "text-indigo-600" : "text-slate-500"
+            }`}
+          >
+            {item.icon}
+            <span className="truncate">{item.label}</span>
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }
