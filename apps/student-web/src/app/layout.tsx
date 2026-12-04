@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "CBSE Commerce OS — Class XII (2026–27)",
-  description: "Multilingual, AI-powered academic preparation platform for CBSE Class XII Commerce students.",
+  title: "ArthaClass — CBSE Class XII Commerce (2026–27)",
+  description: "Master CBSE Class XII Commerce clearly with structured NCERT lessons, Accountancy workings, mock exams & adaptive planning.",
   manifest: "/manifest.json",
 };
 

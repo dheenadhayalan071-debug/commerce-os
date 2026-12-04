@@ -1,6 +1,7 @@
 from typing import Optional, Dict, Any, List
 from sqlalchemy.orm import Session
 from backend.models.domain import Lesson, Topic, Chapter, Subject
+from backend.ai.gateway import call_llm_gateway
 
 
 LANGUAGE_HEADERS = {
@@ -118,6 +119,26 @@ def generate_grounded_tutor_response(
                 "- For Accountancy numericals, always show Working Notes (WN) clearly for step-wise marks.\n"
                 "- For Business Studies case studies, quote lines from the case before naming the concept."
             )
+
+    # Attempt live free-tier/open-source LLM (Groq / Gemini / OpenRouter) grounded in retrieved CBSE lessons
+    context_text = "\n\n".join(
+        f"Source: {l.title} ({l.source_provenance})\n{l.content_markdown[:800]}" for l in top_lessons
+    )
+    llm_answer = call_llm_gateway(
+        system_prompt=(
+            "You are ArthaClass AI, an expert CBSE Class XII Commerce teacher. "
+            f"Mode: {mode}. Ground your answer in the official CBSE/NCERT context below:\n{context_text}"
+        ),
+        user_prompt=query,
+        language=lang,
+    )
+    if llm_answer:
+        return {
+            "answer": llm_answer,
+            "sources": sources,
+            "language": lang,
+            "mode": mode,
+        }
 
     return {
         "answer": "\n".join(parts),

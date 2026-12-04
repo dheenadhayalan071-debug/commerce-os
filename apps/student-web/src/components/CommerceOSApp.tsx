@@ -27,8 +27,12 @@ import {
 import { supabase } from "@/lib/supabase";
 import { computeMastery, evaluateQuestion } from "@/lib/evaluator";
 import { Lang, t } from "@/lib/i18n";
+import MarkdownLesson from "@/components/MarkdownLesson";
+import MasteryRing from "@/components/MasteryRing";
+import OnboardingWizard from "@/components/OnboardingWizard";
+import ExamSimulator from "@/components/ExamSimulator";
 
-type TabId = "dashboard" | "subjects" | "resources" | "exams" | "tutor" | "analytics" | "studio";
+type TabId = "dashboard" | "subjects" | "resources" | "exams" | "tutor" | "analytics";
 
 export default function CommerceOSApp() {
   const [lang, setLang] = useState<Lang>("en");
@@ -107,12 +111,14 @@ export default function CommerceOSApp() {
           target_score: 95,
           exam_date: "2027-02-16",
           daily_study_minutes: 180,
+          onboarding_completed: false,
         })
         .select()
         .single();
       prof = created;
     }
     setProfile(prof);
+    if (prof?.ui_language) setLang(prof.ui_language as Lang);
 
     // Load or generate deterministic study tasks in Supabase
     let { data: userTasks } = await supabase
@@ -473,10 +479,10 @@ export default function CommerceOSApp() {
               <GraduationCap className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-900">CBSE Commerce OS</h1>
+              <h1 className="text-xl font-bold text-slate-900">ArthaClass</h1>
               <p className="text-xs text-slate-500 flex items-center gap-1">
                 <Database className="w-3 h-3 text-emerald-600" />
-                Live Supabase Auth & PostgreSQL · Class XII (2026–27)
+                CBSE Class XII Commerce (2026–27) · Master Clearly
               </p>
             </div>
           </div>
@@ -555,6 +561,34 @@ export default function CommerceOSApp() {
     );
   }
 
+  // Guided 2-Step Onboarding Wizard for new Class XII students
+  if (profile && profile.onboarding_completed === false) {
+    return (
+      <OnboardingWizard
+        initialName={profile.full_name || "Student"}
+        onComplete={async (data) => {
+          const { data: updated } = await supabase
+            .from("student_profiles")
+            .update({
+              selected_subject_codes: data.selected_subject_codes,
+              target_score: data.target_score,
+              daily_study_minutes: data.daily_study_minutes,
+              ui_language: data.ui_language,
+              onboarding_completed: true,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", session.user.id)
+            .select()
+            .single();
+          if (updated) {
+            setProfile(updated);
+            setLang(data.ui_language);
+          }
+        }}
+      />
+    );
+  }
+
   const completedTasks = tasks.filter((tk) => tk.status === "completed").length;
   const adherencePct = tasks.length > 0 ? Math.round((completedTasks / tasks.length) * 100) : 0;
   const overallMastery =
@@ -573,8 +607,9 @@ export default function CommerceOSApp() {
     { id: "exams", label: t(lang, "navExams"), icon: <FileText className="w-4 h-4" /> },
     { id: "tutor", label: t(lang, "navTutor"), icon: <MessageSquare className="w-4 h-4" /> },
     { id: "analytics", label: t(lang, "navAnalytics"), icon: <BarChart3 className="w-4 h-4" /> },
-    { id: "studio", label: t(lang, "navStudio"), icon: <ShieldCheck className="w-4 h-4" /> },
   ];
+
+  const nextLesson = lessons.find((l) => !lessonProgress[l.id]?.completed) || lessons[0];
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-slate-50">
@@ -585,10 +620,8 @@ export default function CommerceOSApp() {
             <GraduationCap className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h1 className="font-bold text-sm tracking-tight leading-tight">{t(lang, "appTitle")}</h1>
-            <span className="text-[11px] text-emerald-400 font-medium flex items-center gap-1">
-              <Database className="w-3 h-3" /> Supabase Live
-            </span>
+            <h1 className="font-bold text-base tracking-tight leading-tight">ArthaClass</h1>
+            <span className="text-[11px] text-indigo-300 font-medium">Class XII Commerce · 2026–27</span>
           </div>
         </div>
 
@@ -671,6 +704,47 @@ export default function CommerceOSApp() {
                 Official CBSE 2026–27 PDFs
               </button>
             </div>
+
+            {/* Hero Next Best Action Card */}
+            {nextLesson && (
+              <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-indigo-900 text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="space-y-2">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-[11px] font-semibold text-indigo-200">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    RECOMMENDED NEXT STEP · {nextLesson.estimated_minutes} MIN
+                  </div>
+                  <h3 className="text-xl font-bold leading-snug">{nextLesson.title}</h3>
+                  <p className="text-xs text-indigo-200/90 max-w-xl">
+                    {nextLesson.source_provenance} · Includes formatted CBSE Journal/Conversion tables &amp; exam value points.
+                  </p>
+                  <div className="pt-2">
+                    <button
+                      onClick={() => {
+                        const ch = chapters.find((c) => c.id === nextLesson.chapter_id);
+                        const sub = subjects.find((s) => s.id === ch?.subject_id);
+                        if (sub) setSelectedSubject(sub);
+                        setActiveLesson(nextLesson);
+                        setActiveTab("subjects");
+                      }}
+                      className="px-5 py-2.5 bg-white text-indigo-950 text-sm font-bold rounded-xl hover:bg-indigo-50 transition inline-flex items-center gap-2 shadow-sm"
+                    >
+                      <BookOpen className="w-4 h-4" />
+                      Start Studying Now
+                    </button>
+                  </div>
+                </div>
+                <div className="bg-white/10 backdrop-blur-xs rounded-2xl p-4 flex items-center gap-4 shrink-0 border border-white/10">
+                  <div className="bg-white rounded-full p-1">
+                    <MasteryRing score={overallMastery} size={80} label="Mastery" />
+                  </div>
+                  <div className="text-xs space-y-1">
+                    <div className="text-indigo-200 font-medium">Target: {profile?.target_score || 95}%</div>
+                    <div className="font-bold text-white text-base">{daysToExam} days left</div>
+                    <div className="text-[11px] text-indigo-200">CBSE Boards · Feb 2027</div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white p-4 rounded-xl border border-slate-200">
@@ -935,9 +1009,7 @@ export default function CommerceOSApp() {
                           </button>
                         </div>
                       </div>
-                      <div className="prose prose-sm max-w-none whitespace-pre-line text-slate-700 leading-relaxed">
-                        {activeLesson.content_markdown}
-                      </div>
+                      <MarkdownLesson content={activeLesson.content_markdown} />
                       {activeLesson.key_notes?.length > 0 && (
                         <div className="bg-indigo-50/70 border border-indigo-100 rounded-lg p-4 space-y-2">
                           <div className="text-xs font-bold uppercase text-indigo-800">CBSE Value Points</div>
@@ -1009,61 +1081,15 @@ export default function CommerceOSApp() {
             )}
 
             {activeExamId && !examResult && (
-              <div className="space-y-4">
-                <div className="bg-slate-900 text-white rounded-xl p-4 flex items-center justify-between sticky top-2 z-10">
-                  <div className="text-sm font-semibold">Attempt #{activeExamId} (Supabase Live)</div>
-                  <div className="flex items-center gap-4">
-                    <span className="font-mono font-bold text-amber-300">{formatClock(examRemainingSec)}</span>
-                    <button
-                      onClick={handleFinalizeExam}
-                      className="px-4 py-1.5 bg-emerald-500 text-white text-sm font-semibold rounded-lg hover:bg-emerald-600"
-                    >
-                      {t(lang, "submitExam")}
-                    </button>
-                  </div>
-                </div>
-                {questions.map((q, idx) => (
-                  <div key={q.id} className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-indigo-600 uppercase">
-                        Q{idx + 1} · {q.question_type} ({q.marks}m) · {q.source_provenance}
-                      </span>
-                      {savedAck[q.id] && (
-                        <span className="text-emerald-600 flex items-center gap-1 font-medium">
-                          <Check className="w-3.5 h-3.5" /> Saved ({savedAck[q.id]})
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-sm font-medium text-slate-900">{q.prompt}</p>
-                    {q.question_type === "mcq" ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {(q.options || []).map((opt: any) => (
-                          <button
-                            key={opt.id}
-                            onClick={() => handleAnswerChange(q.id, opt.id)}
-                            className={`text-left p-3 rounded-lg border text-sm ${
-                              examAnswers[q.id] === opt.id
-                                ? "bg-indigo-50 border-indigo-600 font-medium"
-                                : "bg-slate-50 border-slate-200"
-                            }`}
-                          >
-                            <span className="font-bold mr-2">{opt.id}.</span>
-                            {opt.text}
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <textarea
-                        rows={4}
-                        value={examAnswers[q.id] || ""}
-                        onChange={(e) => handleAnswerChange(q.id, e.target.value)}
-                        placeholder="Write step-wise workings & final answer (autosaves to Supabase)..."
-                        className="w-full rounded-lg border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
+              <ExamSimulator
+                attemptId={activeExamId}
+                questions={questions}
+                answers={examAnswers}
+                savedAck={savedAck}
+                remainingSec={examRemainingSec}
+                onAnswerChange={handleAnswerChange}
+                onFinalize={handleFinalizeExam}
+              />
             )}
 
             {examResult && (
@@ -1196,35 +1222,6 @@ export default function CommerceOSApp() {
           </div>
         )}
 
-        {/* CONTENT STUDIO & ADMIN */}
-        {activeTab === "studio" && (
-          <div className="space-y-6">
-            <h2 className="text-2xl font-bold text-slate-900">{t(lang, "navStudio")}</h2>
-            <div className="bg-white rounded-xl border border-slate-200 divide-y">
-              {lessons.map((l) => (
-                <div key={l.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="font-medium text-sm text-slate-900">{l.title}</div>
-                    <div className="text-xs text-slate-500">{l.source_provenance} · v{l.version}</div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 capitalize">
-                      {l.status}
-                    </span>
-                    {l.status !== "published" && (
-                      <button
-                        onClick={() => handlePublishLesson(l.id, "published")}
-                        className="px-3 py-1 bg-indigo-600 text-white text-xs rounded-lg"
-                      >
-                        Publish
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
       </main>
     </div>
   );
