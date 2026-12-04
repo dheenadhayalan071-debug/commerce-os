@@ -30,6 +30,7 @@ import { Lang, t } from "@/lib/i18n";
 import MarkdownLesson from "@/components/MarkdownLesson";
 import MasteryRing from "@/components/MasteryRing";
 import OnboardingWizard from "@/components/OnboardingWizard";
+import ExamSimulator from "@/components/ExamSimulator";
 
 type TabId = "dashboard" | "subjects" | "resources" | "exams" | "tutor" | "analytics";
 
@@ -1080,61 +1081,15 @@ export default function CommerceOSApp() {
             )}
 
             {activeExamId && !examResult && (
-              <div className="space-y-4">
-                <div className="bg-slate-900 text-white rounded-xl p-4 flex items-center justify-between sticky top-2 z-10">
-                  <div className="text-sm font-semibold">Attempt #{activeExamId} (Supabase Live)</div>
-                  <div className="flex items-center gap-4">
-                    <span className="font-mono font-bold text-amber-300">{formatClock(examRemainingSec)}</span>
-                    <button
-                      onClick={handleFinalizeExam}
-                      className="px-4 py-1.5 bg-emerald-500 text-white text-sm font-semibold rounded-lg hover:bg-emerald-600"
-                    >
-                      {t(lang, "submitExam")}
-                    </button>
-                  </div>
-                </div>
-                {questions.map((q, idx) => (
-                  <div key={q.id} className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-indigo-600 uppercase">
-                        Q{idx + 1} · {q.question_type} ({q.marks}m) · {q.source_provenance}
-                      </span>
-                      {savedAck[q.id] && (
-                        <span className="text-emerald-600 flex items-center gap-1 font-medium">
-                          <Check className="w-3.5 h-3.5" /> Saved ({savedAck[q.id]})
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-sm font-medium text-slate-900">{q.prompt}</p>
-                    {q.question_type === "mcq" ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {(q.options || []).map((opt: any) => (
-                          <button
-                            key={opt.id}
-                            onClick={() => handleAnswerChange(q.id, opt.id)}
-                            className={`text-left p-3 rounded-lg border text-sm ${
-                              examAnswers[q.id] === opt.id
-                                ? "bg-indigo-50 border-indigo-600 font-medium"
-                                : "bg-slate-50 border-slate-200"
-                            }`}
-                          >
-                            <span className="font-bold mr-2">{opt.id}.</span>
-                            {opt.text}
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <textarea
-                        rows={4}
-                        value={examAnswers[q.id] || ""}
-                        onChange={(e) => handleAnswerChange(q.id, e.target.value)}
-                        placeholder="Write step-wise workings & final answer (autosaves to Supabase)..."
-                        className="w-full rounded-lg border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
+              <ExamSimulator
+                attemptId={activeExamId}
+                questions={questions}
+                answers={examAnswers}
+                savedAck={savedAck}
+                remainingSec={examRemainingSec}
+                onAnswerChange={handleAnswerChange}
+                onFinalize={handleFinalizeExam}
+              />
             )}
 
             {examResult && (

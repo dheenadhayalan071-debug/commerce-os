@@ -16,7 +16,8 @@ export default function OnboardingWizard({
   }) => Promise<void>;
 }) {
   const [step, setStep] = useState<1 | 2>(1);
-  const [mathTrack, setMathTrack] = useState<"APMAT" | "MAT" | "NONE">("APMAT");
+  const [opt1, setOpt1] = useState<"APMAT" | "MAT" | "PED" | "NONE">("APMAT");
+  const [opt2, setOpt2] = useState<"POL" | "IP" | "NONE">("IP");
   const [targetScore, setTargetScore] = useState(95);
   const [dailyMins, setDailyMins] = useState(180);
   const [language, setLanguage] = useState<"en" | "hi" | "ta">("en");
@@ -25,7 +26,8 @@ export default function OnboardingWizard({
   const handleFinish = async () => {
     setSaving(true);
     const codes = ["ACC", "BST", "ECO", "ENG"];
-    if (mathTrack !== "NONE") codes.push(mathTrack);
+    if (opt1 !== "NONE") codes.push(opt1);
+    if (opt2 !== "NONE") codes.push(opt2);
     await onComplete({
       selected_subject_codes: codes,
       target_score: targetScore,
@@ -37,7 +39,7 @@ export default function OnboardingWizard({
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-      <div className="max-w-xl w-full bg-white rounded-2xl border border-slate-200 shadow-lg p-8 space-y-6">
+      <div className="max-w-2xl w-full bg-white rounded-2xl border border-slate-200 shadow-lg p-8 space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center">
@@ -71,21 +73,49 @@ export default function OnboardingWizard({
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-700">Choose your 5th (Optional Mathematics) Subject:</label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <label className="text-xs font-semibold text-slate-700">Optional Subject 1 (Applied Maths / Physical Education / Core Maths):</label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {(
                   [
-                    { id: "APMAT", label: "Applied Maths (241)", sub: "Commerce-focused" },
+                    { id: "APMAT", label: "Applied Maths (241)", sub: "Commerce Maths" },
+                    { id: "PED", label: "Physical Ed. (048)", sub: "70m + 30m Practical" },
                     { id: "MAT", label: "Core Maths (041)", sub: "Standard CBSE" },
-                    { id: "NONE", label: "No Mathematics", sub: "Core 4 only" },
+                    { id: "NONE", label: "None", sub: "Skip" },
                   ] as const
                 ).map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
-                    onClick={() => setMathTrack(opt.id)}
+                    onClick={() => setOpt1(opt.id)}
                     className={`p-3 rounded-xl border text-left transition ${
-                      mathTrack === opt.id
+                      opt1 === opt.id
+                        ? "bg-indigo-50 border-indigo-600 ring-1 ring-indigo-600"
+                        : "bg-white border-slate-200 hover:border-indigo-300"
+                    }`}
+                  >
+                    <div className="text-xs font-bold text-slate-900">{opt.label}</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">{opt.sub}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-slate-700">Optional Subject 2 (Either Political Science OR Informatics Practices):</label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {(
+                  [
+                    { id: "IP", label: "Informatics Practices (065)", sub: "Python Pandas & SQL" },
+                    { id: "POL", label: "Political Science (028)", sub: "World & Indian Politics" },
+                    { id: "NONE", label: "Neither", sub: "Skip 6th subject" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setOpt2(opt.id)}
+                    className={`p-3 rounded-xl border text-left transition ${
+                      opt2 === opt.id
                         ? "bg-indigo-50 border-indigo-600 ring-1 ring-indigo-600"
                         : "bg-white border-slate-200 hover:border-indigo-300"
                     }`}
