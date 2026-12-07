@@ -307,7 +307,7 @@ export default function DashboardPage() {
               <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-brand">
                 <Sparkles className="h-3.5 w-3.5" /> Daily briefing
               </p>
-              <span className="text-[10px] font-medium text-brand/70">AI</span>
+              <span className="text-[10px] font-medium text-brand">AI</span>
             </div>
             {briefingBusy ? (
               <div className="mt-3 space-y-2">

@@ -152,13 +152,13 @@ export default function TestsPage() {
         <Card className="p-4">
           <p className="eyebrow">Configure</p>
           <label className="label mt-3">Subject</label>
-          <select value={subject} onChange={(e) => setSubject(e.target.value)} className="input !py-2 text-[12.5px]">
+          <select aria-label="Filter papers by subject" value={subject} onChange={(e) => setSubject(e.target.value)} className="input !py-2 text-[12.5px]">
             {SUBJECTS.map((s) => (
               <option key={s.code} value={s.code}>{s.name}</option>
             ))}
           </select>
           <label className="label mt-3">Chapter</label>
-          <select value={chapter} onChange={(e) => setChapter(e.target.value)} className="input !py-2 text-[12.5px]">
+          <select aria-label="Filter papers by chapter" value={chapter} onChange={(e) => setChapter(e.target.value)} className="input !py-2 text-[12.5px]">
             {Object.values(CHAPTERS_BY_ID)
               .filter((c) => c.subject === subject)
               .map((c) => (

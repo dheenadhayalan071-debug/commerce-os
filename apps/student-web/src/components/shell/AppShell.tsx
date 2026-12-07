@@ -166,8 +166,12 @@ function FocusTimer() {
               {running ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
               {running ? "Pause" : "Start"}
             </button>
-            <button onClick={() => changePreset(preset)} className="btn-secondary !px-2.5 !py-2" aria-label="Reset">
-              <RotateCcw className="h-3.5 w-3.5" />
+            <button
+              onClick={() => changePreset(preset)}
+              className="btn-secondary !px-2.5 !py-2"
+              aria-label={`Reset timer to ${preset}`}
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
           <button onClick={saveElapsed} className="mt-2 w-full rounded-lg border border-line py-1.5 text-[11px] font-semibold text-ink-soft hover:bg-paper">
@@ -177,6 +181,17 @@ function FocusTimer() {
       )}
     </div>
   );
+}
+
+/** First letters of the first two words — mirrors what <Avatar> renders. */
+function initialsOf(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0] ?? "")
+    .join("")
+    .toUpperCase();
 }
 
 function UserMenu() {
@@ -192,7 +207,14 @@ function UserMenu() {
   }, []);
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-1 rounded-full p-0.5 hover:bg-paper-deep" aria-label="Account">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="flex items-center gap-1 rounded-full p-0.5 hover:bg-paper-deep"
+        // The avatar shows initials; axe requires that visible text to appear in the
+        // accessible name, so the name includes them too.
+        aria-label={`Account menu (${initialsOf(profile?.full_name ?? "Student")})`}
+        aria-expanded={open}
+      >
         <Avatar name={profile?.full_name ?? "Student"} size={30} />
       </button>
       {open && (
@@ -508,10 +530,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <button
               onClick={() => setPaletteOpen(true)}
               className="hidden items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-muted hover:text-ink sm:flex"
-              aria-label="Search"
+              aria-label="Search (⌘K)"
             >
-              <Search className="h-3.5 w-3.5" />
-              <kbd className="hidden text-[10px] lg:inline">⌘K</kbd>
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <kbd className="hidden text-[10px] lg:inline" aria-hidden="true">⌘K</kbd>
             </button>
             <UserMenu />
           </div>

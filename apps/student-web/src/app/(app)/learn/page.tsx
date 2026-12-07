@@ -137,7 +137,7 @@ export default function LearnPage() {
                   <Link
                     key={s.code}
                     href={`/learn/${s.code.toLowerCase()}`}
-                    className={cn("group card p-4 transition hover:border-brand/30 hover:shadow-float", !active && "opacity-80")}
+                    className={cn("group card p-4 transition hover:border-brand/30 hover:shadow-float", !active && "bg-paper-deep/40")}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>

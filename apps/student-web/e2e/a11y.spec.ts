@@ -33,7 +33,7 @@ function blocking(results: AxeResults) {
         `[${v.impact}] ${v.id}: ${v.help}\n    ` +
         v.nodes
           .slice(0, 6)
-          .map((n) => n.target.join(" "))
+          .map((n) => `${n.target.join(" ")} — ${(n.failureSummary ?? "").replace(/\n/g, " ").slice(0, 180)}`)
           .join("\n    ")
     );
 }
