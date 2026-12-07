@@ -13,7 +13,9 @@ test.describe("landing", () => {
   test("unknown routes render the branded 404", async ({ page }) => {
     const response = await page.goto("/this-page-does-not-exist");
     expect(response?.status()).toBe(404);
-    await expect(page.getByText(/page not found/i)).toBeVisible();
+    await expect(page.getByText("404")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/syllabus/i);
+    await expect(page.getByRole("link", { name: /go to dashboard/i })).toBeVisible();
   });
 });
 
