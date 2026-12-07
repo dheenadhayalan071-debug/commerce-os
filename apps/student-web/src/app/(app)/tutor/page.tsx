@@ -1,14 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { ArrowUp, Bot, BookmarkPlus, Lightbulb, ListChecks, Loader2, MessageSquare, RotateCcw, Sparkles, Target, User } from "lucide-react";
 import { useStudent } from "@/lib/store";
 import { CHAPTERS, CHAPTERS_BY_ID } from "@/content/chapters";
 import { SUBJECTS, SUBJECT_BY_CODE } from "@/content/subjects";
 import { lessonFor } from "@/content/lessons";
 import { Badge, Card, Segmented } from "@/components/ui";
-import Markdown from "@/components/markdown";
+
 import { cn } from "@/lib/utils";
+
+const Markdown = dynamic(() => import("@/components/markdown"), {
+  ssr: false,
+  loading: () => <div className="h-24 animate-pulse rounded-xl bg-paper-deep/60" aria-hidden="true" />,
+});
 
 type Msg = { role: "user" | "assistant"; content: string; ts?: number };
 type Mode = "explain" | "hint" | "check" | "predict" | "plan";

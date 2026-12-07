@@ -302,11 +302,19 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
 
   return (
     <div className="fixed inset-0 z-[90] flex items-start justify-center bg-ink/30 px-4 pt-[12vh] backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-surface shadow-float" onClick={(e) => e.stopPropagation()}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search ArthaClass"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-surface shadow-float"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center gap-2 border-b border-line-soft px-4 py-3">
           <Search className="h-4 w-4 text-muted" />
           <input
             ref={inputRef}
+            type="search"
+            aria-label="Search the app"
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
@@ -349,7 +357,10 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
 function MobileNav({ onMore }: { onMore: () => void }) {
   const pathname = usePathname();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+    <nav
+      aria-label="Primary"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+    >
       {MOBILE_ITEMS.map((item) => {
         const active = pathname.startsWith(item.href);
         const Icon = item.icon;
@@ -357,6 +368,7 @@ function MobileNav({ onMore }: { onMore: () => void }) {
           <Link
             key={item.href}
             href={item.href}
+            aria-current={active ? "page" : undefined}
             className={cn("flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold transition", active ? "text-brand" : "text-muted")}
           >
             <Icon className={cn("h-[18px] w-[18px]", active && "stroke-[2.3]")} />
@@ -407,7 +419,12 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
 function Toasts() {
   const { toasts } = useStudent();
   return (
-    <div className="pointer-events-none fixed bottom-20 left-1/2 z-[95] flex w-full max-w-sm -translate-x-1/2 flex-col items-center gap-2 px-4 md:bottom-6">
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="false"
+      className="pointer-events-none fixed bottom-20 left-1/2 z-[95] flex w-full max-w-sm -translate-x-1/2 flex-col items-center gap-2 px-4 md:bottom-6"
+    >
       {toasts.map((t) => (
         <div
           key={t.id}
@@ -429,7 +446,7 @@ function Toasts() {
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { profile, streak, minutesToday, preview, exitPreview } = useStudent();
+  const { profile, streak, minutesToday, preview, exitPreview, loadError, dismissLoadError } = useStudent();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -446,11 +463,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-xl focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Skip to content
+      </a>
+
       <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-3 px-3 sm:px-6">
           <Brand />
 
-          <nav className="ml-4 hidden items-center gap-0.5 lg:flex">
+          <nav aria-label="Sections" className="ml-4 hidden items-center gap-0.5 lg:flex">
             {NAV_ITEMS.map((item) => {
               const active = pathname.startsWith(item.href);
               const Icon = item.icon;
@@ -458,6 +482,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[12.5px] font-semibold transition",
                     active ? "bg-surface text-brand shadow-sm ring-1 ring-line" : "text-ink-soft hover:bg-surface/70 hover:text-ink"
@@ -492,6 +517,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
+        {loadError && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-center gap-2 border-t border-rose/20 bg-rose-soft px-3 py-1.5 text-[11px] font-medium text-rose"
+          >
+            <span className="font-semibold">Sync problem</span> — {loadError}
+            <button onClick={dismissLoadError} className="underline underline-offset-2 hover:text-ink">
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {preview && (
           <div className="flex flex-wrap items-center justify-center gap-2 border-t border-ochre/20 bg-ochre-soft px-3 py-1.5 text-[11px] font-medium text-ochre">
             <span className="font-semibold">Preview mode</span> — sample workspace saved to this browser only.
@@ -502,7 +539,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      <main className="mx-auto max-w-[1440px] px-3 pb-24 pt-5 sm:px-6 md:pb-12">{children}</main>
+      <main id="main" tabIndex={-1} className="mx-auto max-w-[1440px] px-3 pb-24 pt-5 outline-none sm:px-6 md:pb-12">
+        {children}
+      </main>
 
       <MobileNav onMore={() => setMoreOpen(true)} />
       <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} />

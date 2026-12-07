@@ -215,7 +215,7 @@ export const overallCoverage = (stats: Record<string, ChapterStat>) => {
   return { done, total: CHAPTERS.length, pct: pct(done, CHAPTERS.length) };
 };
 
-export function dueCardList(cards: Record<string, { dueAt?: string | null; reps?: number }>) {
+export function dueCardList<T extends { dueAt?: string | null; reps?: number }>(cards: Record<string, T>) {
   return Object.entries(cards)
     .filter(([, c]) => !c.dueAt || new Date(c.dueAt).getTime() <= Date.now() + 60_000)
     .sort((a, b) => {
@@ -223,5 +223,6 @@ export function dueCardList(cards: Record<string, { dueAt?: string | null; reps?
       const bt = b[1].dueAt ? new Date(b[1].dueAt).getTime() : 0;
       return at - bt;
     })
-    .map(([, c]) => c);
+    // The key is the card identity everywhere else in the app — never drop it.
+    .map(([card_key, c]) => ({ ...c, card_key }));
 }

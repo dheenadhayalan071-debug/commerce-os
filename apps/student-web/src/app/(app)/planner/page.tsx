@@ -246,19 +246,19 @@ export default function PlannerPage() {
       >
         <div className="space-y-3">
           <div>
-            <label className="label">What will you do?</label>
-            <input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Revise Cash Flow format + solve 3 PYQs" />
+            <label className="label" htmlFor="task-title">What will you do?</label>
+            <input id="task-title" className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Revise Cash Flow format + solve 3 PYQs" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="label">Subject</label>
-              <select className="input" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value, chapter: "" })}>
+              <label className="label" htmlFor="task-subject">Subject</label>
+              <select id="task-subject" className="input" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value, chapter: "" })}>
                 {SUBJECTS.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
               </select>
             </div>
             <div>
-              <label className="label">Chapter (optional)</label>
-              <select className="input" value={form.chapter} onChange={(e) => setForm({ ...form, chapter: e.target.value })}>
+              <label className="label" htmlFor="task-chapter">Chapter (optional)</label>
+              <select id="task-chapter" className="input" value={form.chapter} onChange={(e) => setForm({ ...form, chapter: e.target.value })}>
                 <option value="">—</option>
                 {CHAPTERS.filter((c) => c.subject === form.subject).map((c) => (
                   <option key={c.id} value={c.id}>Ch {c.no} · {c.title.slice(0, 30)}</option>
@@ -268,12 +268,12 @@ export default function PlannerPage() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="label">Minutes</label>
-              <input type="number" min={10} max={240} className="input" value={form.minutes} onChange={(e) => setForm({ ...form, minutes: Number(e.target.value) })} />
+              <label className="label" htmlFor="task-minutes">Minutes</label>
+              <input id="task-minutes" type="number" min={10} max={240} className="input" value={form.minutes} onChange={(e) => setForm({ ...form, minutes: Number(e.target.value) })} />
             </div>
             <div>
-              <label className="label">Date</label>
-              <input type="date" className="input" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
+              <label className="label" htmlFor="task-date">Date</label>
+              <input id="task-date" type="date" className="input" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
             </div>
           </div>
         </div>

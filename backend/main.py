@@ -10,6 +10,7 @@ if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
 from backend.core.config import settings
+from backend.core.ratelimit import CredentialRateLimitMiddleware
 from backend.core.database import Base, engine, SessionLocal
 from backend.api.v1.router import router as v1_router
 from backend.seed import seed_database
@@ -17,6 +18,8 @@ from backend.seed import seed_database
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.uses_default_secret:
+        print("[startup] WARNING: default SECRET_KEY in use — set SECRET_KEY before handling real accounts.")
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
@@ -32,12 +35,17 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Explicit allow-list: a wildcard plus credentials lets any site replay a signed-in
+# user's session. Auth here is bearer-token based, so cookies stay off entirely.
+app.add_middleware(CredentialRateLimitMiddleware)
+# CORS is added last so it wraps the limiter — a 429 still carries CORS headers.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+    max_age=600,
 )
 
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { CHAPTERS } from "@/content/chapters";
@@ -141,6 +141,9 @@ interface Ctx {
   saveExam: (payload: { title: string; answers: Record<string, string>; results: any; score: number; max: number; seconds: number; startedAt: string }) => Promise<void>;
   toast: (title: string, kind?: Toast["kind"]) => void;
   refresh: () => Promise<void>;
+  /** Non-fatal cloud sync problem, surfaced as a banner instead of failing silently. */
+  loadError: string | null;
+  dismissLoadError: () => void;
 }
 
 const StudentContext = createContext<Ctx | null>(null);
@@ -196,6 +199,8 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
   const [tasks, setTasks] = useState<StudyTask[]>([]);
   const [exams, setExams] = useState<ExamAttempt[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const bootedRef = useRef<string | null>(null);
 
   const userId = preview ? "preview" : session?.user?.id ?? null;
 
@@ -219,16 +224,40 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const loadRemote = useCallback(async (uidStr: string, email?: string) => {
-    const [pRes, lRes, nRes, cRes, aRes, sRes, tRes, eRes] = await Promise.all([
-      supabase.from("student_profiles").select("*").eq("id", uidStr).maybeSingle(),
-      supabase.from("lesson_state").select("*").eq("user_id", uidStr),
-      supabase.from("notes").select("*").eq("user_id", uidStr),
-      supabase.from("flashcards").select("*").eq("user_id", uidStr),
-      supabase.from("question_attempts").select("*").eq("user_id", uidStr).order("created_at", { ascending: false }).limit(600),
-      supabase.from("study_sessions").select("*").eq("user_id", uidStr).order("created_at", { ascending: false }).limit(400),
-      supabase.from("study_tasks").select("*").eq("user_id", uidStr).order("scheduled_date"),
-      supabase.from("exam_attempts").select("*").eq("user_id", uidStr).order("started_at", { ascending: false }).limit(30),
-    ]);
+    const results = await (async () => {
+      try {
+        return await Promise.all([
+          supabase.from("student_profiles").select("*").eq("id", uidStr).maybeSingle(),
+          supabase.from("lesson_state").select("*").eq("user_id", uidStr).limit(500),
+        supabase.from("notes").select("*").eq("user_id", uidStr).limit(500),
+        supabase.from("flashcards").select("*").eq("user_id", uidStr).limit(2000),
+        supabase.from("question_attempts").select("*").eq("user_id", uidStr).order("created_at", { ascending: false }).limit(600),
+        supabase.from("study_sessions").select("*").eq("user_id", uidStr).order("created_at", { ascending: false }).limit(400),
+        supabase.from("study_tasks").select("*").eq("user_id", uidStr).order("scheduled_date").limit(800),
+          supabase.from("exam_attempts").select("*").eq("user_id", uidStr).order("started_at", { ascending: false }).limit(30),
+        ]);
+      } catch {
+        return null;
+      }
+    })();
+
+    if (!results) {
+      setLoadError("Cloud sync is unreachable. New progress may not be saved until you reconnect.");
+      return;
+    }
+    const [pRes, lRes, nRes, cRes, aRes, sRes, tRes, eRes] = results;
+
+    const firstError = pRes.error ?? lRes.error ?? nRes.error ?? cRes.error ?? aRes.error ?? sRes.error ?? tRes.error ?? eRes.error;
+    if (firstError) {
+      const offline = /fetch|network|timeout|load failed/i.test(firstError.message);
+      setLoadError(
+        offline
+          ? "Cloud sync is unreachable. New progress may not be saved until you reconnect."
+          : `Some progress could not be loaded (${firstError.message}).`
+      );
+    } else {
+      setLoadError(null);
+    }
 
     let prof = pRes.data as Profile | null;
     if (!prof) {
@@ -242,7 +271,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
         selected_subject_codes: DEFAULT_SUBJECTS,
         onboarding_completed: true,
       };
-      const { data } = await supabase.from("student_profiles").insert(seed).select().single();
+      const { data } = await supabase.from("student_profiles").upsert(seed, { onConflict: "id" }).select().single();
       prof = (data as Profile) ?? ({ ...seed, selected_subject_codes: DEFAULT_SUBJECTS } as Profile);
     }
     setProfile(prof);
@@ -292,7 +321,12 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
     async (s: Session | null) => {
       // A real session always wins over preview mode.
       if (s?.user && typeof window !== "undefined") window.localStorage.removeItem(PREVIEW_KEY);
-      if (typeof window !== "undefined" && window.localStorage.getItem(PREVIEW_KEY) === "1") {
+      const isPreview = typeof window !== "undefined" && window.localStorage.getItem(PREVIEW_KEY) === "1";
+      // getSession() and onAuthStateChange both fire on mount; load once per identity.
+      const identity = isPreview ? "preview" : s?.user ? `user:${s.user.id}` : "anon";
+      if (bootedRef.current === identity) return;
+      bootedRef.current = identity;
+      if (isPreview) {
         setPreview(true);
         setSession(null);
         loadLocal("preview");
@@ -712,12 +746,22 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
         return { written: local.length };
       }
 
+      const removed = tasks
+        .filter((t) => t.status !== "completed" && t.scheduled_date >= from)
+        .map(({ id: _id, ...rest }) => rest);
+
       await supabase.from("study_tasks").delete().eq("user_id", userId).eq("status", "pending").gte("scheduled_date", from);
       for (let i = 0; i < rows.length; i += 100) {
         const { error } = await supabase.from("study_tasks").insert(rows.slice(i, i + 100));
         if (error) {
-          toast(error.message, "error");
-          return { written: i };
+          // Never leave the student with an empty week: restore what was there.
+          for (let j = 0; j < removed.length; j += 100) {
+            await supabase.from("study_tasks").insert(removed.slice(j, j + 100));
+          }
+          const { data } = await supabase.from("study_tasks").select("*").eq("user_id", userId).order("scheduled_date").limit(800);
+          setTasks((data ?? []) as StudyTask[]);
+          toast("Could not save the new plan — your previous plan was restored", "error");
+          return { written: 0 };
         }
       }
       const { data } = await supabase.from("study_tasks").select("*").eq("user_id", userId).order("scheduled_date");
@@ -826,6 +870,8 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
     saveExam,
     toast,
     refresh,
+    loadError,
+    dismissLoadError: () => setLoadError(null),
   };
 
   return <StudentContext.Provider value={value}>{children}</StudentContext.Provider>;

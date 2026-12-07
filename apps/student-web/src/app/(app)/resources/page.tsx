@@ -120,7 +120,7 @@ export default function ResourcesPage() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the library…" className="input !py-2.5 pl-9 text-[12.5px]" />
+          <input type="search" aria-label="Search the library" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the library…" className="input !py-2.5 pl-9 text-[12.5px]" />
         </div>
         <Segmented
           value={scope}

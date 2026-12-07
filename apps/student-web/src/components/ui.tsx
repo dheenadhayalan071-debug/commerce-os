@@ -205,7 +205,11 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <div className={cn("inline-flex flex-wrap items-center gap-1 rounded-xl border border-line bg-paper-deep/60 p-1", className)}>
+    <div
+      role="group"
+      aria-label="View options"
+      className={cn("inline-flex flex-wrap items-center gap-1 rounded-xl border border-line bg-paper-deep/60 p-1", className)}
+    >
       {items.map((it) => (
         <button
           key={it.id}
@@ -224,6 +228,9 @@ export function Segmented<T extends string>({
   );
 }
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
+
 export function Modal({
   open,
   onClose,
@@ -241,14 +248,45 @@ export function Modal({
   footer?: React.ReactNode;
   wide?: boolean;
 }) {
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  const titleId = React.useId();
+
   React.useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      if (e.key !== "Tab" || !panelRef.current) return;
+      // Keep keyboard focus inside the dialog.
+      const nodes = Array.from(panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+        (n) => n.offsetParent !== null || n === document.activeElement
+      );
+      if (!nodes.length) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
+    const t = window.setTimeout(() => {
+      const target = panelRef.current?.querySelector<HTMLElement>(FOCUSABLE);
+      target?.focus();
+    }, 40);
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
+      window.clearTimeout(t);
+      previouslyFocused?.focus?.();
     };
   }, [open, onClose]);
 
@@ -256,6 +294,7 @@ export function Modal({
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/40 p-0 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
       <div
+        ref={panelRef}
         className={cn(
           "animate-fade-up max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-surface shadow-float sm:rounded-3xl",
           wide ? "sm:max-w-3xl" : "sm:max-w-lg"
@@ -263,10 +302,11 @@ export function Modal({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={titleId}
       >
         <div className="flex items-start justify-between gap-4 border-b border-line-soft px-5 py-4">
           <div>
-            <h3 className="font-display text-lg font-semibold text-ink">{title}</h3>
+            <h3 id={titleId} className="font-display text-lg font-semibold text-ink">{title}</h3>
             {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
           </div>
           <button onClick={onClose} className="rounded-lg p-1.5 text-muted hover:bg-paper-deep hover:text-ink" aria-label="Close">

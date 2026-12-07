@@ -87,3 +87,71 @@ def test_end_to_end_api_flow():
         )
         assert tutor_res.status_code == 200
         assert len(tutor_res.json()["sources"]) >= 1
+
+
+def test_cors_is_an_explicit_allowlist():
+    with TestClient(app) as client:
+        allowed = client.options(
+            "/api/v1/auth/login",
+            headers={
+                "Origin": "https://commerce-os-2027.vercel.app",
+                "Access-Control-Request-Method": "POST",
+            },
+        )
+        assert allowed.status_code == 200
+        assert allowed.headers["access-control-allow-origin"] == "https://commerce-os-2027.vercel.app"
+        # Credentials must never be combinable with a third-party origin.
+        assert "access-control-allow-credentials" not in allowed.headers
+
+        foreign = client.options(
+            "/api/v1/auth/login",
+            headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"},
+        )
+        assert "access-control-allow-origin" not in foreign.headers
+
+
+def test_register_rejects_weak_passwords_and_bad_names():
+    with TestClient(app) as client:
+        short = client.post(
+            "/api/v1/auth/register",
+            json={"email": "weak@commerce-os.edu", "full_name": "W", "password": "1234567"},
+        )
+        assert short.status_code == 422
+
+        blank = client.post(
+            "/api/v1/auth/register",
+            json={"email": "weak@commerce-os.edu", "full_name": "", "password": "longenough1"},
+        )
+        assert blank.status_code == 422
+
+
+def test_login_is_rate_limited_per_client():
+    from backend.core.ratelimit import reset
+
+    reset()
+    with TestClient(app) as client:
+        codes = [
+            client.post(
+                "/api/v1/auth/login",
+                json={"email": "ananya@commerce-os.edu", "password": "wrong-password"},
+            ).status_code
+            for _ in range(11)
+        ]
+        assert codes[:10] == [401] * 10
+        assert codes[-1] == 429
+
+        blocked = client.post(
+            "/api/v1/auth/login",
+            json={"email": "ananya@commerce-os.edu", "password": "demo1234"},
+        )
+        assert blocked.status_code == 429
+        assert int(blocked.headers["retry-after"]) > 0
+
+        # A different client is unaffected.
+        other = client.post(
+            "/api/v1/auth/login",
+            headers={"x-forwarded-for": "198.51.100.77"},
+            json={"email": "ananya@commerce-os.edu", "password": "demo1234"},
+        )
+        assert other.status_code == 200
+    reset()

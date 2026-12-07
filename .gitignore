@@ -20,3 +20,6 @@ build/
 .env.local
 .DS_Store
 *.log
+
+# Local agent scratch
+.arena/
