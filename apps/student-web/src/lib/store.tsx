@@ -61,6 +61,15 @@ export interface StudyTask {
   completed_at?: string | null;
 }
 
+export interface RoadmapTaskInput {
+  subject_code: string;
+  chapter_key: string;
+  task_type: string;
+  title: string;
+  scheduled_date: string;
+  planned_minutes: number;
+}
+
 export interface StudySession {
   id: number | string;
   duration_minutes: number;
@@ -128,6 +137,7 @@ interface Ctx {
   toggleTask: (task: StudyTask) => Promise<void>;
   deleteTask: (task: StudyTask) => Promise<void>;
   generatePlan: () => Promise<void>;
+  syncRoadmap: (plan: RoadmapTaskInput[]) => Promise<{ written: number }>;
   saveExam: (payload: { title: string; answers: Record<string, string>; results: any; score: number; max: number; seconds: number; startedAt: string }) => Promise<void>;
   toast: (title: string, kind?: Toast["kind"]) => void;
   refresh: () => Promise<void>;
@@ -685,6 +695,38 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
     toast("7-day adaptive plan generated");
   }, [userId, attempts, lessonState, cards, profile, preview, tasks, toast]);
 
+  const syncRoadmap = useCallback(
+    async (plan: RoadmapTaskInput[]) => {
+      if (!userId) return { written: 0 };
+      const from = todayKey();
+      const rows = plan
+        .filter((p) => p.scheduled_date >= from)
+        .map((p) => ({ ...p, user_id: userId, status: "pending" as const }));
+
+      if (preview) {
+        const kept = tasks.filter((t) => t.status === "completed" || t.scheduled_date < from);
+        const local: StudyTask[] = rows.map((r, i) => ({ ...r, id: `rm-${Date.now()}-${i}` }));
+        const next = [...kept, ...local].sort((a, b) => a.scheduled_date.localeCompare(b.scheduled_date));
+        setTasks(next);
+        writeLocal(userId, "tasks", next);
+        return { written: local.length };
+      }
+
+      await supabase.from("study_tasks").delete().eq("user_id", userId).eq("status", "pending").gte("scheduled_date", from);
+      for (let i = 0; i < rows.length; i += 100) {
+        const { error } = await supabase.from("study_tasks").insert(rows.slice(i, i + 100));
+        if (error) {
+          toast(error.message, "error");
+          return { written: i };
+        }
+      }
+      const { data } = await supabase.from("study_tasks").select("*").eq("user_id", userId).order("scheduled_date");
+      setTasks((data ?? []) as StudyTask[]);
+      return { written: rows.length };
+    },
+    [userId, preview, tasks, toast]
+  );
+
   const saveExam = useCallback(
     async ({ title, answers, results, score, max, seconds, startedAt }: { title: string; answers: Record<string, string>; results: any; score: number; max: number; seconds: number; startedAt: string }) => {
       if (!userId) return;
@@ -780,6 +822,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
     toggleTask,
     deleteTask,
     generatePlan,
+    syncRoadmap,
     saveExam,
     toast,
     refresh,
