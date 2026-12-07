@@ -541,7 +541,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {preview && (
           <div className="flex flex-wrap items-center justify-center gap-2 border-t border-ochre/20 bg-ochre-soft px-3 py-1.5 text-[11px] font-medium text-ochre">
             <span className="font-semibold">Preview mode</span> — sample workspace saved to this browser only.
-            <button onClick={exitPreview} className="underline underline-offset-2 hover:text-ink">
+            <button onClick={exitPreview} className="inline-flex min-h-6 items-center underline underline-offset-2 hover:text-ink">
               Sign in to sync
             </button>
           </div>

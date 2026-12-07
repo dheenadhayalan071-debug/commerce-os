@@ -322,7 +322,7 @@ export default function DashboardPage() {
                 Add a `GROQ_API_KEY` to unlock the live academic-director briefing. Your plan and analytics still work offline.
               </p>
             )}
-            <Link href="/tutor" className="mt-3 inline-flex items-center gap-1 text-[11.5px] font-semibold text-brand hover:underline">
+            <Link href="/tutor" className="mt-3 inline-flex min-h-6 items-center gap-1 text-[11.5px] font-semibold text-brand hover:underline">
               Open AI tutor <ArrowUpRight className="h-3 w-3" />
             </Link>
           </Card>
@@ -422,7 +422,7 @@ export default function DashboardPage() {
               <p className="eyebrow">Diagnostics</p>
               <h3 className="mt-1 font-display text-lg font-semibold text-ink">Where marks leak</h3>
             </div>
-            <Link href="/analytics" className="text-[11px] font-semibold text-brand hover:underline">
+            <Link href="/analytics" className="inline-flex min-h-6 items-center text-[11px] font-semibold text-brand hover:underline">
               Full report
             </Link>
           </div>
