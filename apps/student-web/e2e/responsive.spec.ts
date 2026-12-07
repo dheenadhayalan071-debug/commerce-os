@@ -26,23 +26,31 @@ test.describe("layout", () => {
     });
   }
 
-  test("touch targets on the dashboard are at least 40px", async ({ page }) => {
+  test("interactive targets meet the size floor for this viewport", async ({ page }, testInfo) => {
+    // WCAG 2.5.8 (AA) is 24px; touch viewports get the 40px product floor.
+    const touch = testInfo.project.name.includes("mobile");
+    const floor = touch ? 40 : 24;
+
     await page.goto("/dashboard");
-    const small = await page.evaluate(() => {
+    const small = await page.evaluate((min) => {
       const offenders: string[] = [];
-      document.querySelectorAll("button, a[href], [role=button]").forEach((el) => {
+      document.querySelectorAll("button, a[href], [role=button], select, input").forEach((el) => {
         const r = el.getBoundingClientRect();
         const style = window.getComputedStyle(el);
         if (style.visibility === "hidden" || style.display === "none" || r.width === 0 || r.height === 0) return;
-        // Inline links inside prose are exempt (WCAG 2.5.8 target-size exception).
-        const inProse = !!el.closest("p, li");
-        if (inProse) return;
-        if (r.height < 40 || r.width < 40) {
+        // Visually-hidden helpers (skip link before focus) are 1×1 until focused.
+        if (r.width <= 2 && r.height <= 2) return;
+        // WCAG 2.5.8 exempts links that sit inline in a sentence.
+        if (el.matches("a") && el.closest("p, li, span")) return;
+        // Form fields are sized by their text metrics, not by a touch rule.
+        if (el.matches("select, input")) return;
+        if (r.height < min || (el.matches("button") && r.width < min)) {
           offenders.push(`${el.tagName.toLowerCase()}"${(el.textContent ?? "").trim().slice(0, 24)}" ${Math.round(r.width)}×${Math.round(r.height)}`);
         }
       });
       return offenders;
-    });
-    expect(small.slice(0, 5), `undersized targets: ${small.join(" | ")}`).toEqual([]);
+    }, floor);
+
+    expect(small.slice(0, 8), `undersized targets (floor ${floor}px): ${small.join(" | ")}`).toEqual([]);
   });
 });

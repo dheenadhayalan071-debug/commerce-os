@@ -123,7 +123,7 @@ function FocusTimer() {
       <button
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition",
+          "flex min-h-10 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition",
           running ? "border-brand/30 bg-brand-soft text-brand" : "border-line bg-surface text-ink-soft hover:border-ink/20"
         )}
       >
@@ -198,7 +198,7 @@ function UserMenu() {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1 rounded-full p-0.5 hover:bg-paper-deep"
+        className="flex min-h-10 min-w-10 items-center justify-center rounded-full p-0.5 hover:bg-paper-deep"
         aria-expanded={open}
       >
         <span className="sr-only">Account menu</span>
@@ -378,14 +378,14 @@ function MobileNav({ onMore }: { onMore: () => void }) {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={cn("flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold transition", active ? "text-brand" : "text-muted")}
+            className={cn("flex min-h-11 flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-semibold transition", active ? "text-brand" : "text-muted")}
           >
             <Icon className={cn("h-[18px] w-[18px]", active && "stroke-[2.3]")} />
             {item.label}
           </Link>
         );
       })}
-      <button onClick={onMore} className="flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold text-muted">
+      <button onClick={onMore} className="flex min-h-11 flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-semibold text-muted">
         <Menu className="h-[18px] w-[18px]" />
         More
       </button>

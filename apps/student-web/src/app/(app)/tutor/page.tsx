@@ -327,6 +327,7 @@ export default function TutorPage() {
           <p className="eyebrow">Context</p>
           <label className="label mt-2">Subject</label>
           <select
+            aria-label="Tutor subject"
             value={subject}
             onChange={(e) => {
               setSubject(e.target.value);
@@ -339,7 +340,7 @@ export default function TutorPage() {
             ))}
           </select>
           <label className="label mt-2">Chapter</label>
-          <select value={chapterId} onChange={(e) => setChapterId(e.target.value)} className="input !py-2 text-[12px]">
+          <select aria-label="Tutor chapter" value={chapterId} onChange={(e) => setChapterId(e.target.value)} className="input !py-2 text-[12px]">
             <option value="">Whole subject</option>
             {CHAPTERS.filter((c) => c.subject === subject).map((c) => (
               <option key={c.id} value={c.id}>Ch {c.no} · {c.title.slice(0, 34)}</option>
