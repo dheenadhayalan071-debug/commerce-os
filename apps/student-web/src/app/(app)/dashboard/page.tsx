@@ -13,7 +13,7 @@ import {
   ClipboardList,
   Clock,
   Flame,
-  RefreshCw,
+  Route,
   Sparkles,
   Target,
   TrendingUp,
@@ -42,7 +42,6 @@ export default function DashboardPage() {
     weekly,
     tasks,
     toggleTask,
-    generatePlan,
     attempts,
     exams,
     notes,
@@ -228,9 +227,9 @@ export default function DashboardPage() {
               <h2 className="mt-1 font-display text-xl font-semibold text-ink">Your study plan</h2>
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={generatePlan} className="btn-secondary !px-3 !py-2 text-[11.5px]">
-                <RefreshCw className="h-3.5 w-3.5" /> Regenerate
-              </button>
+              <Link href="/roadmap" className="btn-secondary !px-3 !py-2 text-[11.5px]">
+                <Route className="h-3.5 w-3.5" /> Roadmap
+              </Link>
               <Link href="/planner" className="btn-ghost !px-2 !py-2 text-[11.5px]">
                 Week <ChevronRight className="h-3.5 w-3.5" />
               </Link>
@@ -248,10 +247,10 @@ export default function DashboardPage() {
             {todayTasks.length === 0 && (
               <div className="rounded-xl border border-dashed border-line bg-paper/60 p-5 text-center">
                 <p className="text-[13px] font-semibold text-ink">No tasks scheduled for today</p>
-                <p className="mt-1 text-[11.5px] text-muted">Generate a 7-day adaptive plan based on your weak chapters and remaining days.</p>
-                <button onClick={generatePlan} className="btn-primary mt-3 !py-2 text-xs">
-                  <Zap className="h-3.5 w-3.5" /> Build my plan
-                </button>
+                <p className="mt-1 text-[11.5px] text-muted">Your day-by-day roadmap adapts to weak chapters and the days you actually have left.</p>
+                <Link href="/roadmap" className="btn-primary mt-3 !py-2 text-xs">
+                  <Zap className="h-3.5 w-3.5" /> Build my roadmap
+                </Link>
               </div>
             )}
 

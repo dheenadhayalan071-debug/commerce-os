@@ -14,6 +14,7 @@ import {
   LibraryBig,
   LineChart,
   LogOut,
+  Map as MapIcon,
   Menu,
   Pause,
   Play,
@@ -34,6 +35,7 @@ import { Avatar } from "@/components/ui";
 
 export const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/roadmap", label: "Roadmap", icon: MapIcon },
   { href: "/learn", label: "Learn", icon: BookOpen },
   { href: "/practice", label: "Practice", icon: Brain },
   { href: "/tests", label: "Mock Tests", icon: ClipboardList },
@@ -46,6 +48,7 @@ export const NAV_ITEMS = [
 const MOBILE_ITEMS = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
   { href: "/learn", label: "Learn", icon: BookOpen },
+  { href: "/roadmap", label: "Roadmap", icon: MapIcon },
   { href: "/practice", label: "Practice", icon: Brain },
   { href: "/tutor", label: "Tutor", icon: Sparkles },
 ];

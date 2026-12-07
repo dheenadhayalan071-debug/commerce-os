@@ -17,6 +17,7 @@ flashcards, a planner that adapts to your day, and analytics that answer one que
 | --- | --- |
 | `/` | Landing: email/password, Google OAuth, and a full preview mode with no signup |
 | `/dashboard` | Next-best-action hero, readiness ring, today's plan, AI daily briefing, revision queue, mastery grid, 14-day trend, weak chapters |
+| `/roadmap` | Duolingo-style path to the board exam: one checkpoint per day, day checklists, streaks/XP, and a plan that repairs itself when days are missed |
 | `/learn` | Subject grid with coverage rings, search across 90 chapters |
 | `/learn/[subject]` | Official syllabus/NCERT/SQP links, chapter list with mastery + marks |
 | `/learn/[subject]/[chapter]` | Five-tab reader (Lesson · Key points · Formulas · Questions · Notes), autosaving notes, one-click tutor hand-off |
@@ -66,7 +67,19 @@ curriculum content. Student tables: `student_profiles`, `lesson_state`, `notes`,
 `subjects`, `chapters`, `lessons`, `questions`, `official_resources`, `academic_sessions`,
 `lesson_progress`, `topic_mastery`.
 
-## 3. Learning model
+## 3. Adaptive roadmap (`/roadmap`)
+
+`src/lib/roadmap.ts` turns "days left" into a deterministic day-by-day checklist, then keeps repairing it.
+
+- **Scheduling** — chapters are ranked by `marks × (1 − mastery)`; every learn block is followed by practice and a recall pass; subjects never repeat back to back in one day. Learn blocks are capped at 75 minutes so a day has variety.
+- **Phases** — Foundation (learn high-weightage chapters) → Consolidation (convert to marks) → Peak (last 21 days: no new chapters, papers and revision) → Final week (last 7: PYQ, formula sheets, sleep). The last two days are deliberately light.
+- **Checkpoints** — every seventh day ends with a 45-minute mixed paper; peak phase sits a sectional mock every third day.
+- **Missed-day repair** — unfinished minutes from past days become `debt`, redistributed across the next three days at up to +35% of the daily budget. If the backlog still exceeds capacity, the plan drops practice before it drops learning. Nothing carries indefinitely.
+- **Auto-run** — the page rebuilds when fewer than 8 days are planned, and rebalances once per day when it detects missed work (`artha.roadmap.built.<date>` / `.adapted.<date>` guards). Manual "Rebalance" and "Rebuild" live at the bottom.
+- **Duolingo grammar** — zig-zag path with done/today/missed/upcoming nodes, weekly quests, streak and XP (XP = planned minutes ÷ 2), day checklists with one-tap completion that logs a study session and feeds mastery.
+- **Depth per task** — learn tasks expose the chapter lesson plus a "Teach me this chapter" action that seeds the AI tutor with a Byju's-style structure: real-life example → board definition → three value points → solved example → two common mistakes → self-check.
+
+## 4. Learning model
 
 - **Mastery** per chapter = `0.5 × accuracy + 0.3 × completion + 0.2 × card retention`
 - **Readiness** = weighted mastery across the selected subjects, scaled to a board band
@@ -75,7 +88,7 @@ curriculum content. Student tables: `student_profiles`, `lesson_state`, `notes`,
 - **Planner** distributes the daily minute budget across weak chapters, revision and flashcards
 - **Flashcards** use SM-2 (`Rating 0–3`) with ease, interval and lapse tracking in `localStorage` or Supabase
 
-## 4. Running locally
+## 5. Running locally
 
 ```bash
 # web app
@@ -94,7 +107,7 @@ PYTHONPATH=. .venv/bin/pytest -v backend/tests/test_api.py
 Production build: `npm run build` (all routes must prerender or stay dynamic — do not add
 server-only secrets to client components).
 
-## 5. Environment variables
+## 6. Environment variables
 
 | Key | Where | Purpose |
 | --- | --- | --- |
@@ -105,7 +118,7 @@ server-only secrets to client components).
 | `OPENROUTER_API_KEY` | Vercel (optional) | Second fallback |
 | `BACKEND_URL` | Vercel (optional) | FastAPI service proxy for the legacy endpoints |
 
-## 6. Google sign-in setup (one-time)
+## 7. Google sign-in setup (one-time)
 
 1. Supabase Dashboard → **Authentication → Providers → Google** → enable.
 2. Google Cloud Console → **APIs & Services → Credentials → Create OAuth client ID → Web application**.
@@ -117,7 +130,7 @@ server-only secrets to client components).
 
 Until step 5 is done the app shows a clear "enable Google in Supabase" message instead of failing silently.
 
-## 7. Google Drive content library
+## 8. Google Drive content library
 
 `apps/student-web/scripts/export-library.mjs` reads the curriculum and writes `library/`:
 
@@ -135,14 +148,14 @@ The uploaded copies are linked from `/resources` → *ArthaClass Drive workspace
 Official CBSE/NCERT PDFs live in `01 · Official Syllabi` and `02 · Sample Papers & Marking Schemes`
 (both linked to cbseacademic.nic.in and ncert.nic.in, which is the authoritative source).
 
-## 8. Deployment
+## 9. Deployment
 
 `vercel.json` defines two services (`student-web`, `backend`) plus rewrites. The web app is built
 from `apps/student-web`; env vars live in Vercel → Project → Settings → Environment Variables.
 Push to `main` → Vercel production build → verify `https://commerce-os-2027.vercel.app` and
 `/api/tutor` (a streaming response means Groq is wired).
 
-## 9. Notes for contributors
+## 10. Notes for contributors
 
 - Never add a student-facing feature that requires reading another student's row — RLS will block it.
 - All AI calls go through `src/lib/llm.ts`; add providers there, not inside routes.
