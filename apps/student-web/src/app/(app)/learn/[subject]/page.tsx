@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Circle, Clock, ExternalLink, FileText, PlayCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Clock, ExternalLink, FileText, PlayCircle } from "lucide-react";
 import { useStudent } from "@/lib/store";
 import { SUBJECT_BY_CODE } from "@/content/subjects";
 import { CHAPTERS } from "@/content/chapters";

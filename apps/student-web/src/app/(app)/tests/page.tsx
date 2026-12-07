@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ClipboardList,
-  Clock,
   Flag,
   Gauge,
   History,
@@ -21,7 +20,7 @@ import { QUESTIONS } from "@/content/questions";
 import { CHAPTERS_BY_ID } from "@/content/chapters";
 import { SUBJECTS, SUBJECT_BY_CODE } from "@/content/subjects";
 import type { Question } from "@/content/types";
-import { Badge, Card, Progress, SectionHeader, Segmented } from "@/components/ui";
+import { Badge, Card, Progress, SectionHeader } from "@/components/ui";
 import { cn, formatClock, formatMinutes, shortDate } from "@/lib/utils";
 
 type Paper = { title: string; subtitle: string; questions: Question[]; minutes: number; scope: string };

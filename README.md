@@ -40,7 +40,8 @@ apps/student-web/          Next.js 15 · React 19 · TypeScript · Tailwind v4
   src/app/(app)/           authenticated shell + 10 product routes
   src/app/api/             tutor (SSE streaming) · evaluate · briefing · health
   src/content/             9 subjects · 90 chapters · 23 deep lessons · 104 questions · 26 card sets · 40 resources
-  src/lib/                 store · analytics · srs · plan · llm · utils
+  src/middleware.ts        session refresh + server-side gate on the authenticated shell
+  src/lib/                 store · analytics · srs · plan · llm · http · supabase · utils
   src/components/          ui primitives · charts · markdown · AppShell
   scripts/export-library.mjs  generates the Drive artefacts from curriculum source
 backend/                   FastAPI modular monolith (legacy scoring service, kept for the mastery engine + tests)
@@ -64,6 +65,14 @@ a body-byte ceiling enforced against both `content-length` and the actual payloa
 truncation, chat history restricted to real user/assistant turns, and 405/400 responses for the
 wrong verb or shape. Provider calls are time-boxed (`LLM_TIMEOUT_MS`, default 20 s) so a hung
 upstream can never pin a serverless invocation. `/api/health` reports booleans only — never keys.
+
+### Auth — cookies, not localStorage
+
+The browser client is `createBrowserClient` from `@supabase/ssr`, so the session lives in cookies.
+`src/middleware.ts` refreshes it on every request and redirects unauthenticated visitors away from the
+10 authenticated routes **before** React renders — no flash of an empty shell, and one less client-side
+effect. Preview mode passes the gate through an explicit `artha_preview` cookie that grants the shell
+only; all rows still come from Supabase under RLS, so a forged cookie exposes nothing.
 
 ### Data — Supabase (`hzyotjmjgnwvtkkzhycq`, `ap-south-1`)
 
@@ -112,6 +121,10 @@ PYTHONPATH=. .venv/bin/uvicorn backend.main:app --host 0.0.0.0 --port 8000
 PYTHONPATH=. .venv/bin/pytest -q backend/tests     # run from the repo root
 ```
 
+Browser suite (real Chromium, production build): `npm run e2e` — starts `next start` on :3100, runs
+axe-core over all 10 authenticated screens plus the landing page, checks horizontal overflow at
+412×915, touch-target sizes, the skip link, the 404 page and the flashcard reveal → rate loop.
+
 Tests: `npm test` (Vitest — roadmap engine, SM-2 scheduler, analytics, request guards) and
 `pytest backend/tests` (mastery formula, numerical evaluator, API flow, CORS allow-list,
 password policy, login rate limit). Both suites must be green before a deploy.
@@ -133,18 +146,40 @@ server-only secrets to client components).
 | `CORS_ORIGINS` | backend (optional) | Comma-separated browser origins allowed by FastAPI |
 | `SECRET_KEY` | backend (required in prod) | JWT signing key — startup warns while the default is in use |
 | `LLM_TIMEOUT_MS` | Vercel (optional) | Per-provider timeout, default `20000` |
+| `UPSTASH_REDIS_REST_URL` | Vercel (optional) | Shared rate-limit store; falls back to per-instance memory |
+| `UPSTASH_REDIS_REST_TOKEN` | Vercel (optional) | Token for the same Upstash database |
 
-## 7. Google sign-in setup (one-time)
 
-1. Supabase Dashboard → **Authentication → Providers → Google** → enable.
-2. Google Cloud Console → **APIs & Services → Credentials → Create OAuth client ID → Web application**.
-3. Authorised redirect URI: `https://hzyotjmjgnwvtkkzhycq.supabase.co/auth/v1/callback`.
-4. Authorised JavaScript origin: your app origin (`https://commerce-os-2027.vercel.app` and `http://localhost:3000`).
-5. Paste the client ID/secret into Supabase → Save.
-6. Supabase → **Authentication → URL Configuration** → Site URL `https://commerce-os-2027.vercel.app`,
-   redirect URLs `https://commerce-os-2027.vercel.app/auth/callback` and `http://localhost:3000/auth/callback`.
+## 7. Google sign-in setup (one-time, ~10 minutes)
 
-Until step 5 is done the app shows a clear "enable Google in Supabase" message instead of failing silently.
+The database and app are already configured for Google — only the OAuth client is missing.
+Steps 1–4 create the credentials, steps 5–6 wire them in, step 7 verifies.
+
+1. **Google Cloud Console** → create (or pick) a project → **APIs & Services → OAuth consent screen**.
+   Choose *External*, fill app name `ArthaClass`, support email, developer email. Add scopes
+   `userinfo.email`, `userinfo.profile`, `openid`. While the app is in *Testing*, add your own
+   Google account under **Test users** (otherwise you get `access_denied`).
+2. **APIs & Services → Credentials → Create credentials → OAuth client ID → Web application**.
+3. **Authorised JavaScript origins:** `https://commerce-os-2027.vercel.app` and `http://localhost:3000`.
+4. **Authorised redirect URIs:** exactly
+   `https://hzyotjmjgnwvtkkzhycq.supabase.co/auth/v1/callback`
+   (this is Supabase's callback, **not** the app's `/auth/callback` — Supabase relays to the app).
+5. Copy the **Client ID** and **Client secret**.
+6. **Supabase Dashboard → Authentication → Providers → Google** → enable, paste both values, **Save**.
+   The URL configuration is already correct (`Site URL` = production domain, redirect allow-list
+   includes `/auth/callback` for prod and localhost).
+7. **Verify:** open `https://commerce-os-2027.vercel.app` → *Continue with Google* → you should land on
+   `/dashboard`. If you see `redirect_uri_mismatch`, step 4 is wrong. If you see `access_denied`,
+   your account is not in Test users (step 1) or the consent screen is unpublished.
+
+Nothing needs to change in code or in Vercel env vars. Google sign-in fails today because Supabase has
+no client ID/secret for that provider — the app already surfaces that as a toast instead of a crash.
+
+### Still open (needs credentials, not code)
+
+- **Signup CAPTCHA** — hCaptcha/Turnstile needs a site key; the form does not render the widget yet.
+- **Email confirmation** — keep `mailer_autoconfirm` off in production only after SMTP is configured,
+  otherwise students cannot complete signup.
 
 ## 8. Google Drive content library
 
@@ -180,3 +215,9 @@ Push to `main` → Vercel production build → verify `https://commerce-os-2027.
 - A change is not done until `npm test` + `pytest backend/tests` + `npm run build` are all green.
 - Supabase auth `Site URL` must stay on the production domain; `localhost` there breaks every
   confirmation and recovery email. Allowed redirects: `<site>/auth/callback`.
+- Authenticated routes are gated in `src/middleware.ts`. A new route under `(app)/` must be added to
+  its `PROTECTED` list, or it ships without a server-side gate.
+- Bundle budget is enforced in CI (`scripts/check-bundle-budget.mjs`). If a route grows past its
+  budget, split the code — do not raise the number without a measured reason.
+- CI (`.github/workflows/ci.yml`) runs lint, unit tests, build, bundle budget, pytest and the
+  Playwright + axe suite. A red run is a blocked deploy.

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sharedRateLimitConfigured } from "@/lib/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +23,8 @@ export function GET() {
       time: new Date().toISOString(),
       ai: { ...providers, anyConfigured: providers.groq || providers.gemini || providers.openrouter },
       supabase: { urlFromEnv: hasUrl, keyFromEnv: hasKey, mode: hasUrl && hasKey ? "env" : "builtin-public-fallback" },
+      rateLimit: { store: sharedRateLimitConfigured() ? "redis" : "memory" },
+      auth: { middleware: true, session: "cookies" },
       runtime: process.env.VERCEL ? "vercel" : "local",
     },
     { headers: { "Cache-Control": "no-store" } }

@@ -1,0 +1,48 @@
+import { expect, test } from "@playwright/test";
+
+/**
+ * Mobile-first checks. Runs under the `mobile-chromium` project (Pixel 7, 412×915)
+ * and the desktop project; the assertions are viewport-agnostic.
+ */
+
+const ROUTES = ["/dashboard", "/learn", "/practice", "/tests", "/planner", "/roadmap", "/analytics", "/resources", "/settings", "/tutor"];
+
+test.describe("layout", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.context().addCookies([{ name: "artha_preview", value: "1", url: "http://127.0.0.1:3100" }]);
+    await page.addInitScript(() => window.localStorage.setItem("artha.preview", "1"));
+  });
+
+  for (const route of ROUTES) {
+    test(`${route} has no horizontal overflow`, async ({ page }) => {
+      await page.goto(route);
+      await page.waitForLoadState("networkidle").catch(() => {});
+      const overflow = await page.evaluate(() => {
+        const doc = document.documentElement;
+        // 1px tolerance for sub-pixel rounding on high-DPI screens.
+        return doc.scrollWidth - doc.clientWidth;
+      });
+      expect(overflow, `${route} overflows horizontally by ${overflow}px`).toBeLessThanOrEqual(1);
+    });
+  }
+
+  test("touch targets on the dashboard are at least 40px", async ({ page }) => {
+    await page.goto("/dashboard");
+    const small = await page.evaluate(() => {
+      const offenders: string[] = [];
+      document.querySelectorAll("button, a[href], [role=button]").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        const style = window.getComputedStyle(el);
+        if (style.visibility === "hidden" || style.display === "none" || r.width === 0 || r.height === 0) return;
+        // Inline links inside prose are exempt (WCAG 2.5.8 target-size exception).
+        const inProse = !!el.closest("p, li");
+        if (inProse) return;
+        if (r.height < 40 || r.width < 40) {
+          offenders.push(`${el.tagName.toLowerCase()}"${(el.textContent ?? "").trim().slice(0, 24)}" ${Math.round(r.width)}×${Math.round(r.height)}`);
+        }
+      });
+      return offenders;
+    });
+    expect(small.slice(0, 5), `undersized targets: ${small.join(" | ")}`).toEqual([]);
+  });
+});

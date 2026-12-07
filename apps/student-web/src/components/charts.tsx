@@ -18,6 +18,8 @@ export function AreaChart({
   suffix?: string;
   target?: number;
 }) {
+  // useId must run on every render — before the empty-state early return.
+  const id = React.useId().replace(/:/g, "");
   if (!data.length) return <div className="h-32 rounded-xl bg-paper-deep/60" />;
   const max = Math.max(...data.map((d) => d.value), target ?? 0, 1);
   const W = 100;
@@ -26,7 +28,6 @@ export function AreaChart({
   const pts = data.map((d, i) => [i * step, H - (d.value / max) * (H - 4)]);
   const line = pts.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(2)},${y.toFixed(2)}`).join(" ");
   const area = `${line} L${W},${H} L0,${H} Z`;
-  const id = React.useId().replace(/:/g, "");
 
   return (
     <div className="w-full">

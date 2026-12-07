@@ -84,8 +84,6 @@ export default function RoadmapPage() {
     stats,
     dueCards,
     streak,
-    minutesToday,
-    completeTask,
     toggleTask,
     syncRoadmap,
     toast,

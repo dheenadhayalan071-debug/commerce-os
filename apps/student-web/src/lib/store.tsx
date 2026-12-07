@@ -149,6 +149,13 @@ interface Ctx {
 const StudentContext = createContext<Ctx | null>(null);
 
 const PREVIEW_KEY = "artha.preview";
+/** Mirror of the preview flag as a cookie, so `middleware.ts` can let the shell through. */
+const PREVIEW_COOKIE = "artha_preview";
+
+function setPreviewCookie(on: boolean) {
+  if (typeof document === "undefined") return;
+  document.cookie = `${PREVIEW_COOKIE}=${on ? "1" : ""}; path=/; max-age=${on ? 60 * 60 * 24 * 7 : 0}; samesite=lax`;
+}
 const DEFAULT_SUBJECTS = ["ACC", "BST", "ECO", "ENG", "APMAT", "PED"];
 const localKey = (userId: string, table: string) => `artha.local.${userId}.${table}`;
 
@@ -320,7 +327,10 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
   const bootstrap = useCallback(
     async (s: Session | null) => {
       // A real session always wins over preview mode.
-      if (s?.user && typeof window !== "undefined") window.localStorage.removeItem(PREVIEW_KEY);
+      if (s?.user && typeof window !== "undefined") {
+        window.localStorage.removeItem(PREVIEW_KEY);
+        setPreviewCookie(false);
+      }
       const isPreview = typeof window !== "undefined" && window.localStorage.getItem(PREVIEW_KEY) === "1";
       // getSession() and onAuthStateChange both fire on mount; load once per identity.
       const identity = isPreview ? "preview" : s?.user ? `user:${s.user.id}` : "anon";
@@ -369,6 +379,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (typeof window !== "undefined") window.localStorage.removeItem(PREVIEW_KEY);
+    setPreviewCookie(false);
     await supabase.auth.signOut();
     setPreview(false);
     setSession(null);
@@ -386,6 +397,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
 
   const enterPreview = useCallback(() => {
     window.localStorage.setItem(PREVIEW_KEY, "1");
+    setPreviewCookie(true);
     setPreview(true);
     setSession(null);
     loadLocal("preview");
@@ -394,6 +406,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
 
   const exitPreview = useCallback(() => {
     window.localStorage.removeItem(PREVIEW_KEY);
+    setPreviewCookie(false);
     setPreview(false);
     setProfile(null);
     setStatus("anon");

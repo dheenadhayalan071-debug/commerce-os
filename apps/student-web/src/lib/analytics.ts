@@ -1,6 +1,6 @@
 import { CHAPTERS } from "@/content/chapters";
 import { SUBJECT_BY_CODE, SUBJECTS } from "@/content/subjects";
-import type { Chapter, SubjectCode } from "@/content/types";
+import type { Chapter } from "@/content/types";
 import { clamp, dayKey, pct } from "./utils";
 
 export interface AttemptLite {

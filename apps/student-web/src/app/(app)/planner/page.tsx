@@ -7,7 +7,7 @@ import { useStudent } from "@/lib/store";
 import { SUBJECTS, SUBJECT_BY_CODE } from "@/content/subjects";
 import { CHAPTERS } from "@/content/chapters";
 import { Donut, Heatmap } from "@/components/charts";
-import { Badge, Card, Modal, Progress, SectionHeader } from "@/components/ui";
+import { Badge, Card, Modal, Progress } from "@/components/ui";
 import { addDays, cn, formatMinutes, lastNDaysSafe, shortDate, todayKey, weekday } from "@/lib/utils";
 
 export default function PlannerPage() {

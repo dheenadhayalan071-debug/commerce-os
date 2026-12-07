@@ -6,7 +6,7 @@ import { Activity, ArrowRight, Award, BarChart3, Brain, ClipboardList, Target, T
 import { useStudent } from "@/lib/store";
 import { CHAPTERS } from "@/content/chapters";
 import { SUBJECT_BY_CODE } from "@/content/subjects";
-import { predictedBand, subjectScore } from "@/lib/analytics";
+import { predictedBand } from "@/lib/analytics";
 import { AreaChart, CHART_COLORS, Donut, SubjectBars } from "@/components/charts";
 import { Badge, Card, Progress, Ring, SectionHeader, Segmented, Stat } from "@/components/ui";
 import { cn, formatMinutes, shortDate } from "@/lib/utils";

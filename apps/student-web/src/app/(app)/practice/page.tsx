@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Brain, Check, CheckCircle2, Layers, RotateCcw, Sparkles, TriangleAlert, X } from "lucide-react";
 import { useStudent } from "@/lib/store";
 import { QUESTIONS } from "@/content/questions";
-import { CHAPTERS, CHAPTERS_BY_ID } from "@/content/chapters";
+import { CHAPTERS_BY_ID } from "@/content/chapters";
 import { SUBJECT_BY_CODE } from "@/content/subjects";
 import { ALL_CARDS } from "@/content/flashcards";
 import type { Question } from "@/content/types";
@@ -49,7 +49,6 @@ export default function PracticePage() {
     else if (p.get("chapter")) setMode("chapter");
     else if (p.get("subject")) setMode("subject");
     setParams(initial);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const weakChapterIds = useMemo(
