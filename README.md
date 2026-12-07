@@ -1,34 +1,150 @@
-# CBSE Commerce OS (Class XII · 2026–27)
+# ArthaClass — CBSE Class XII Commerce OS (2026–27)
 
-An independent, multilingual (**English, Hindi, Tamil**), AI-powered academic preparation platform for **CBSE Class XII Commerce** students, built from the *CBSE Commerce OS Team Engineering Blueprint v1.0*.
+A production-grade exam-preparation workspace for **CBSE Class XII Commerce** students.
+Nine subjects, 90 mapped chapters, AI examiner, mock papers with real timers, spaced-repetition
+flashcards, a planner that adapts to your day, and analytics that answer one question:
+*what should I do next to raise my board score?*
 
-## Architecture
+- **Live app:** https://commerce-os-2027.vercel.app
+- **Content library (Google Drive):** https://drive.google.com/drive/folders/1q55RGuou4DdEDBJh6ZE4yyYTdL_DN3nA
+- **Design language:** Ivory + Emerald "academic luxury" — warm paper, serif display type, emerald accents.
 
-- **Frontend (`apps/student-web/`)**: Next.js 15, React 19, TypeScript, Tailwind CSS, PWA manifest, and full EN/HI/TA interface translation keys.
-- **Backend (`backend/`)**: FastAPI modular monolith with SQLAlchemy ORM, versioned CBSE 2026–27 academic schema, PBKDF2 + JWT auth, deterministic study planner, mastery engine (`M = 0.40A + 0.25R + 0.20C + 0.15T`), server-authoritative mock examination engine with immutable paper snapshots, deterministic Accountancy numerical & rubric evaluator, and grounded multilingual AI tutor.
-- **Database**: SQLite by default for zero-config local/sandbox runs; switchable to PostgreSQL via `DATABASE_URL`.
+---
 
-## Running Locally
+## 1. Product surface
 
-### 1. Backend API (Port 8000)
+| Route | What it does |
+| --- | --- |
+| `/` | Landing: email/password, Google OAuth, and a full preview mode with no signup |
+| `/dashboard` | Next-best-action hero, readiness ring, today's plan, AI daily briefing, revision queue, mastery grid, 14-day trend, weak chapters |
+| `/learn` | Subject grid with coverage rings, search across 90 chapters |
+| `/learn/[subject]` | Official syllabus/NCERT/SQP links, chapter list with mastery + marks |
+| `/learn/[subject]/[chapter]` | Five-tab reader (Lesson · Key points · Formulas · Questions · Notes), autosaving notes, one-click tutor hand-off |
+| `/practice` | Smart queue builder, instant MCQ marking, AI examiner for written answers, SM-2 flashcards (Again/Hard/Good/Easy) |
+| `/tests` | Four paper templates incl. a 45-minute board paper; timer, question palette, flag-for-review, auto-submit, result + review |
+| `/planner` | 7-day strip, task board, add-task modal, 6-week heatmap, time-by-subject donut |
+| `/tutor` | Streaming AI tutor, five modes, subject/chapter grounding, save answer to notes |
+| `/analytics` | Readiness, projected board bands, accuracy trend, strengths/leaks, chapter map, mock history |
+| `/resources` | Official CBSE/NCERT/DIKSHA/SWAYAM sources + the generated Drive library |
+| `/settings` | Profile, exam date, target score, daily minutes, subject selection, export, sign out |
+| `/auth/callback` | OAuth landing → session polling → dashboard |
+
+Every route is a client component backed by one store (`src/lib/store.tsx`) that transparently
+switches between **Supabase** (signed in) and **localStorage** (preview mode).
+
+## 2. Architecture
+
+```
+apps/student-web/          Next.js 15 · React 19 · TypeScript · Tailwind v4
+  src/app/(app)/           authenticated shell + 10 product routes
+  src/app/api/             tutor (SSE streaming) · evaluate · briefing
+  src/content/             9 subjects · 90 chapters · 23 deep lessons · 104 questions · 26 card sets · 40 resources
+  src/lib/                 store · analytics · srs · plan · llm · utils
+  src/components/          ui primitives · charts · markdown · AppShell
+  scripts/export-library.mjs  generates the Drive artefacts from curriculum source
+backend/                   FastAPI modular monolith (legacy scoring service, kept for the mastery engine + tests)
+library/                   generated: syllabus map, formula sheets, revision pack, trackers
+```
+
+### AI layer — `src/lib/llm.ts`
+
+Provider-agnostic gateway with ordered fallbacks:
+
+1. **Groq** — Llama 3.3 70B (`GROQ_API_KEY`, optional `GROQ_MODEL`)
+2. **Google Gemini 2.5 Flash** (`GEMINI_API_KEY`, optional `GEMINI_MODEL`)
+3. **OpenRouter free tier** (`OPENROUTER_API_KEY`, optional `OPENROUTER_MODEL`)
+4. **Deterministic scaffold** — the app never shows an error; it returns an exam-structured answer and tells you which key to add.
+
+`/api/tutor` streams tokens over SSE; `/api/evaluate` returns JSON marks, band and missing value points;
+`/api/briefing` returns three bullets for the day, cached per readiness state in `sessionStorage`.
+
+### Data — Supabase (`hzyotjmjgnwvtkkzhycq`, `ap-south-1`)
+
+16 tables, row-level security on every student table (`auth.uid() = user_id`), public read on
+curriculum content. Student tables: `student_profiles`, `lesson_state`, `notes`, `flashcards`,
+`question_attempts`, `study_sessions`, `study_tasks`, `exam_attempts`. Content tables:
+`subjects`, `chapters`, `lessons`, `questions`, `official_resources`, `academic_sessions`,
+`lesson_progress`, `topic_mastery`.
+
+## 3. Learning model
+
+- **Mastery** per chapter = `0.5 × accuracy + 0.3 × completion + 0.2 × card retention`
+- **Readiness** = weighted mastery across the selected subjects, scaled to a board band
+- **Projected band** maps readiness to a realistic score range per subject (not marketing optimism)
+- **Next best chapter** = highest `marks × (1 − mastery)` among chapters with prerequisite completion
+- **Planner** distributes the daily minute budget across weak chapters, revision and flashcards
+- **Flashcards** use SM-2 (`Rating 0–3`) with ease, interval and lapse tracking in `localStorage` or Supabase
+
+## 4. Running locally
+
 ```bash
+# web app
+cd apps/student-web
+npm install
+cp .env.example .env.local        # if present, otherwise create it (see §5)
+npm run dev                       # http://localhost:3000
+
+# backend (optional, for the module test suite / mastery API)
 python3 -m venv .venv
 .venv/bin/pip install -r backend/requirements.txt
 PYTHONPATH=. .venv/bin/uvicorn backend.main:app --host 0.0.0.0 --port 8000
-```
-
-### 2. Frontend Web App (Port 3000)
-```bash
-cd apps/student-web
-npm install
-npm run dev
-```
-
-### 3. Run Backend Tests
-```bash
 PYTHONPATH=. .venv/bin/pytest -v backend/tests/test_api.py
 ```
 
-## Demo Accounts
-- **Student**: `ananya@commerce-os.edu` / `demo1234` (auto-signed-in on preview)
-- **Admin / Academic Reviewer**: `admin@commerce-os.edu` / `admin1234`
+Production build: `npm run build` (all routes must prerender or stay dynamic — do not add
+server-only secrets to client components).
+
+## 5. Environment variables
+
+| Key | Where | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Vercel + `.env.local` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Vercel + `.env.local` | Public anon key (RLS protects data) |
+| `GROQ_API_KEY` | Vercel (server) | Primary tutor model |
+| `GEMINI_API_KEY` | Vercel (optional) | First fallback |
+| `OPENROUTER_API_KEY` | Vercel (optional) | Second fallback |
+| `BACKEND_URL` | Vercel (optional) | FastAPI service proxy for the legacy endpoints |
+
+## 6. Google sign-in setup (one-time)
+
+1. Supabase Dashboard → **Authentication → Providers → Google** → enable.
+2. Google Cloud Console → **APIs & Services → Credentials → Create OAuth client ID → Web application**.
+3. Authorised redirect URI: `https://hzyotjmjgnwvtkkzhycq.supabase.co/auth/v1/callback`.
+4. Authorised JavaScript origin: your app origin (`https://commerce-os-2027.vercel.app` and `http://localhost:3000`).
+5. Paste the client ID/secret into Supabase → Save.
+6. Supabase → **Authentication → URL Configuration** → Site URL `https://commerce-os-2027.vercel.app`,
+   redirect URLs `https://commerce-os-2027.vercel.app/auth/callback` and `http://localhost:3000/auth/callback`.
+
+Until step 5 is done the app shows a clear "enable Google in Supabase" message instead of failing silently.
+
+## 7. Google Drive content library
+
+`apps/student-web/scripts/export-library.mjs` reads the curriculum and writes `library/`:
+
+```
+ArthaClass-Master-Index.md
+01-syllabi/cbse-2026-27-syllabus-map.csv         (90 chapters · marks · minutes · part)
+03-formula-sheets/ALL-subjects-formula-sheet.md  (+ per-subject sheets)
+04-revision-notes/all-subjects-revision-pack.md  (value points + examiner traps)
+05-mock-tests/mock-test-tracker.csv
+06-study-logs/{daily-study-log,weekly-review-template}.csv
+```
+
+Regenerate with `node scripts/export-library.mjs`, then upload to the Drive folder linked at the top.
+The uploaded copies are linked from `/resources` → *ArthaClass Drive workspace*.
+Official CBSE/NCERT PDFs live in `01 · Official Syllabi` and `02 · Sample Papers & Marking Schemes`
+(both linked to cbseacademic.nic.in and ncert.nic.in, which is the authoritative source).
+
+## 8. Deployment
+
+`vercel.json` defines two services (`student-web`, `backend`) plus rewrites. The web app is built
+from `apps/student-web`; env vars live in Vercel → Project → Settings → Environment Variables.
+Push to `main` → Vercel production build → verify `https://commerce-os-2027.vercel.app` and
+`/api/tutor` (a streaming response means Groq is wired).
+
+## 9. Notes for contributors
+
+- Never add a student-facing feature that requires reading another student's row — RLS will block it.
+- All AI calls go through `src/lib/llm.ts`; add providers there, not inside routes.
+- Content lives in `src/content/*`; keep `chapter.id` slugs stable once referenced by a student row.
+- Preview mode must always work with zero configuration — it is the product demo.

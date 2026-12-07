@@ -1,16 +1,41 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import Providers from "./providers";
 
 export const metadata: Metadata = {
-  title: "ArthaClass — CBSE Class XII Commerce (2026–27)",
-  description: "Master CBSE Class XII Commerce clearly with structured NCERT lessons, Accountancy workings, mock exams & adaptive planning.",
+  title: {
+    default: "ArthaClass — CBSE Class XII Commerce, engineered for 95%+",
+    template: "%s · ArthaClass",
+  },
+  description:
+    "The institutional-grade CBSE Class XII Commerce workspace: NCERT-aligned lessons, board-pattern mock tests, spaced repetition, mastery analytics and an AI tutor trained on 2026–27 marking schemes.",
   manifest: "/manifest.json",
+  applicationName: "ArthaClass",
+  appleWebApp: { capable: true, title: "ArthaClass", statusBarStyle: "default" },
+  keywords: ["CBSE", "Class 12", "Commerce", "Accountancy", "Business Studies", "Economics", "2026-27", "AI tutor"],
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b5d46",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900">{children}</body>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&family=JetBrains+Mono:wght@400;500;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="min-h-screen bg-paper text-ink">
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }
