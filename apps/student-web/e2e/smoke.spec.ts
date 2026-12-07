@@ -10,6 +10,13 @@ test.describe("landing", () => {
     await expect(page.getByRole("button", { name: /create account/i })).toBeVisible();
   });
 
+  test("preview entry reaches the dashboard", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /preview the workspace/i }).click();
+    await page.waitForURL("**/dashboard");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  });
+
   test("unknown routes render the branded 404", async ({ page }) => {
     const response = await page.goto("/this-page-does-not-exist");
     expect(response?.status()).toBe(404);
@@ -23,13 +30,6 @@ test.describe("preview workspace", () => {
   test.beforeEach(async ({ page }) => {
     await page.context().addCookies([{ name: "artha_preview", value: "1", url: "http://127.0.0.1:3100" }]);
     await page.addInitScript(() => window.localStorage.setItem("artha.preview", "1"));
-  });
-
-  test("preview entry reaches the dashboard", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("button", { name: /preview the workspace/i }).click();
-    await page.waitForURL("**/dashboard");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 
   test("skip link is the first tab stop and targets main", async ({ page }) => {
