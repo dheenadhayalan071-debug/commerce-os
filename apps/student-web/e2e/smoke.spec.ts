@@ -58,7 +58,9 @@ test.describe("flashcards", () => {
   test("a due card can be revealed and rated", async ({ page }) => {
     await page.context().addCookies([{ name: "artha_preview", value: "1", url: "http://127.0.0.1:3100" }]);
     await page.addInitScript(() => window.localStorage.setItem("artha.preview", "1"));
-    await page.goto("/practice?mode=flashcards");
+    // Drive the real user path: open practice, switch to the flashcard segment.
+    await page.goto("/practice");
+    await page.getByRole("button", { name: /^flashcards$/i }).click();
 
     // A preview workspace may legitimately have no cards due, so accept either the
     // deck or its explicit empty state — but the flashcard panel itself must render.
