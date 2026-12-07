@@ -13,7 +13,8 @@
   --color-brand-600: #0f7355;
   --color-brand-500: #178c68;
   --color-brand-soft: #e7f1eb;
-  --color-ochre: #a9681f;
+  /* AA on paper, paper-deep and ochre-soft (was #a9681f: 3.9–4.5:1). */
+  --color-ochre: #8f5a1a;
   --color-ochre-soft: #fbf1e1;
   --color-plum: #6b3f6e;
   --color-plum-soft: #f4ecf5;

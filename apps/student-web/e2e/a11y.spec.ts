@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import type { AxeResults } from "axe-core";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
@@ -23,6 +24,20 @@ const ROUTES = [
   { path: "/tutor", name: "Tutor" },
 ];
 
+/** Human-readable list of failing rule + the exact DOM nodes, so CI tells us what to fix. */
+function blocking(results: AxeResults) {
+  return results.violations
+    .filter((v) => v.impact === "critical" || v.impact === "serious")
+    .map(
+      (v) =>
+        `[${v.impact}] ${v.id}: ${v.help}\n    ` +
+        v.nodes
+          .slice(0, 6)
+          .map((n) => n.target.join(" "))
+          .join("\n    ")
+    );
+}
+
 async function settle(page: Page) {
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.waitForTimeout(400);
@@ -43,9 +58,7 @@ test.describe("accessibility", () => {
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
 
-    const blocking = results.violations.filter((v) => v.impact === "critical" || v.impact === "serious");
-    const summary = blocking.map((v) => `[${v.impact}] ${v.id}: ${v.help} (${v.nodes.length} node(s))`);
-    expect(summary, summary.join("\n")).toEqual([]);
+    expect(blocking(results)).toEqual([]);
   });
 
   for (const route of ROUTES) {
@@ -58,9 +71,7 @@ test.describe("accessibility", () => {
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
         .analyze();
 
-      const blocking = results.violations.filter((v) => v.impact === "critical" || v.impact === "serious");
-      const summary = blocking.map((v) => `[${v.impact}] ${v.id}: ${v.help} (${v.nodes.length} node(s))`);
-      expect(summary, summary.join("\n")).toEqual([]);
+      expect(blocking(results), `${route.path}\n${blocking(results).join("\n")}`).toEqual([]);
 
       const moderate = results.violations.filter((v) => v.impact === "moderate" || v.impact === "minor");
       if (moderate.length) {
