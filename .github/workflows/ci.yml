@@ -5,8 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# Group per commit rather than per ref: a run that gets wedged in the queue can no
+# longer block every later push to the same branch.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: true
 
 jobs:
