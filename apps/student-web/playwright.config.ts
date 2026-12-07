@@ -25,7 +25,9 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
-    { name: "mobile-chromium", testMatch: /smoke|responsive/, use: { ...devices["Pixel 7"] } },
+    // The mobile project owns layout, overflow and touch-target checks; full user flows
+    // run once on desktop (a real device matrix is a P2 item, not a CI gate).
+    { name: "mobile-chromium", testMatch: /responsive/, use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
     command: `npx next start -H 127.0.0.1 -p ${PORT}`,
