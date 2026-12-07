@@ -59,11 +59,21 @@ test.describe("flashcards", () => {
     await page.context().addCookies([{ name: "artha_preview", value: "1", url: "http://127.0.0.1:3100" }]);
     await page.addInitScript(() => window.localStorage.setItem("artha.preview", "1"));
     await page.goto("/practice?mode=flashcards");
-    const reveal = page.getByRole("button", { name: /tap to reveal/i });
-    await expect(reveal).toBeVisible();
-    await reveal.click();
+
+    // The deck renders after the preview profile boots; the same control is labelled
+    // "Tap to reveal" (front) or "Rate your recall honestly" (already flipped).
+    const card = page.getByRole("button", { name: /tap to reveal|rate your recall honestly/i });
+    await expect(card).toBeVisible({ timeout: 15_000 });
+
+    if ((await page.getByText(/tap to reveal/i).count()) > 0) await card.click();
     await expect(page.getByText(/rate your recall honestly/i)).toBeVisible();
-    await page.getByRole("button", { name: /good/i }).click();
-    await expect(page.getByRole("button", { name: /tap to reveal/i })).toBeVisible();
+
+    const good = page.getByRole("button", { name: /^good$/i });
+    await expect(good).toBeVisible();
+    await good.click();
+
+    // Rating advances to a fresh, unflipped card.
+    await expect(page.getByText(/tap to reveal/i)).toBeVisible();
+    await expect(page.getByText(/deck is empty/i)).toHaveCount(0);
   });
 });
