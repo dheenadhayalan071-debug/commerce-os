@@ -1,5 +1,5 @@
 import os
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -11,10 +11,21 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
     AI_PROVIDER: str = os.getenv("AI_PROVIDER", "grounded-local")
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
+    # Comma-separated browser origins allowed to call this API.
+    CORS_ORIGINS: str = os.getenv(
+        "CORS_ORIGINS",
+        "http://localhost:3000,https://commerce-os-2027.vercel.app",
+    )
 
-    class Config:
-        env_file = ".env"
-        extra = "ignore"
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+    @property
+    def uses_default_secret(self) -> bool:
+        return self.SECRET_KEY == "commerce-os-dev-secret-change-in-prod"
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
 settings = Settings()

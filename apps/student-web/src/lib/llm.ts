@@ -12,6 +12,18 @@ export interface LLMResult {
   stream?: ReadableStream<Uint8Array> | null;
 }
 
+/**
+ * Every outbound provider call is time-boxed so a hung upstream can never pin a
+ * serverless invocation until the platform kills it.
+ */
+const LLM_TIMEOUT_MS = Number(process.env.LLM_TIMEOUT_MS || 20_000);
+const timeoutSignal = () => AbortSignal.timeout(LLM_TIMEOUT_MS);
+
+/** Logs the failure mode only — never the key, the prompt or the provider body. */
+function noteProviderFailure(provider: string, res?: Response) {
+  console.warn(`[llm] ${provider} unavailable${res ? ` (${res.status})` : ""}`);
+}
+
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -27,6 +39,7 @@ async function tryGroq(messages: ChatMessage[], temperature: number, maxTokens: 
     const res = await fetch(GROQ_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      signal: timeoutSignal(),
       body: JSON.stringify({
         model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
         messages,
@@ -35,12 +48,16 @@ async function tryGroq(messages: ChatMessage[], temperature: number, maxTokens: 
         stream,
       }),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      noteProviderFailure("groq", res);
+      return null;
+    }
     if (stream) return { text: "", provider: "groq/llama-3.3-70b", stream: res.body };
     const data = await res.json();
     const text = data?.choices?.[0]?.message?.content;
     return text ? { text, provider: "groq/llama-3.3-70b" } : null;
   } catch {
+    noteProviderFailure("groq");
     return null;
   }
 }
@@ -56,17 +73,22 @@ async function tryGemini(messages: ChatMessage[], temperature: number, maxTokens
     const res = await fetch(`${GEMINI_BASE}/${process.env.GEMINI_MODEL || "gemini-2.5-flash"}:generateContent?key=${key}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: timeoutSignal(),
       body: JSON.stringify({
         systemInstruction: system ? { parts: [{ text: system }] } : undefined,
         contents,
         generationConfig: { temperature, maxOutputTokens: maxTokens },
       }),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      noteProviderFailure("gemini", res);
+      return null;
+    }
     const data = await res.json();
     const text = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text).join("");
     return text ? { text, provider: "google/gemini-2.5-flash" } : null;
   } catch {
+    noteProviderFailure("gemini");
     return null;
   }
 }
@@ -83,6 +105,7 @@ async function tryOpenRouter(messages: ChatMessage[], temperature: number, maxTo
         "HTTP-Referer": "https://commerce-os-2027.vercel.app",
         "X-Title": "ArthaClass",
       },
+      signal: timeoutSignal(),
       body: JSON.stringify({
         model: process.env.OPENROUTER_MODEL || "meta-llama/llama-3.3-70b-instruct:free",
         messages,
@@ -90,11 +113,15 @@ async function tryOpenRouter(messages: ChatMessage[], temperature: number, maxTo
         max_tokens: maxTokens,
       }),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      noteProviderFailure("openrouter", res);
+      return null;
+    }
     const data = await res.json();
     const text = data?.choices?.[0]?.message?.content;
     return text ? { text, provider: "openrouter/free" } : null;
   } catch {
+    noteProviderFailure("openrouter");
     return null;
   }
 }

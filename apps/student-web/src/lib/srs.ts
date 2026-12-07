@@ -39,6 +39,8 @@ export function review(card: Partial<CardSchedule> | undefined, rating: Rating, 
     if (reps === 1) intervalDays = rating === 1 ? 1 : rating === 2 ? 2 : 4;
     else if (reps === 2) intervalDays = rating === 1 ? 3 : rating === 2 ? 6 : 8;
     else intervalDays = Math.round(Math.max(1, intervalDays) * ease * (rating === 1 ? 0.8 : 1));
+    // Hard ceiling: keeps schedules inside a board year and cannot overflow Date.
+    intervalDays = Math.min(365, Math.max(1, intervalDays));
   }
 
   const due = new Date(now);

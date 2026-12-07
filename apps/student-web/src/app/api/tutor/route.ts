@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { chatLLM, type ChatMessage } from "@/lib/llm";
+import { badRequest, chatHistory, methodNotAllowed, rateLimit, readJson, str, tooMany } from "@/lib/http";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -17,6 +18,12 @@ const MODES: Record<string, string> = {
     "Create a realistic, time-boxed study plan that fits the student's stated hours. Prioritise by mark weightage and their weak areas.",
 };
 
+const LANGS: Record<string, string> = {
+  en: "English",
+  hi: "Hindi (use standard CBSE English terms for technical vocabulary)",
+  ta: "Tamil (use standard CBSE English terms for technical vocabulary)",
+};
+
 function fallbackAnswer(mode: string, context?: string) {
   const heading = mode === "predict" ? "Predicted question pattern" : mode === "check" ? "Answer check (offline mode)" : "Guided answer";
   return `### ${heading}
@@ -31,33 +38,30 @@ The AI provider is not configured on this deployment yet, so here is the exam-fi
 }
 
 export async function POST(req: NextRequest) {
+  if (req.method !== "POST") return methodNotAllowed();
+
+  const limit = rateLimit(req, "tutor", 30, 60_000);
+  if (!limit.ok) return tooMany(limit.retryAfter);
+
+  const parsed = await readJson(req, 24_000);
+  if (!parsed.ok) return badRequest(parsed.message);
+
+  const body = (parsed.value ?? {}) as Record<string, unknown>;
+  const message = str(body.message, 2_000).trim();
+  const context = str(body.context, 6_000);
+  const mode = typeof body.mode === "string" && body.mode in MODES ? body.mode : "explain";
+  const language = typeof body.language === "string" && body.language in LANGS ? body.language : "en";
+  const history = chatHistory(body.history, 8, 2_000);
+
+  if (!message) return badRequest("message is required");
+
   try {
-    const body = await req.json();
-    const { message, context = "", mode = "explain", language = "en", history = [] } = body as {
-      message?: string;
-      context?: string;
-      mode?: string;
-      language?: string;
-      history?: { role: "user" | "assistant"; content: string }[];
-    };
-
-    if (!message || typeof message !== "string") {
-      return NextResponse.json({ error: "message is required" }, { status: 400 });
-    }
-
-    const langLabel =
-      language === "hi"
-        ? "Hindi (use standard CBSE English terms for technical vocabulary)"
-        : language === "ta"
-        ? "Tamil (use standard CBSE English terms for technical vocabulary)"
-        : "English";
-
     const systemPrompt = `You are ArthaClass AI — a senior CBSE Class XII Commerce teacher with 20 years of board-exam evaluation experience (session 2026-27).
 Subject coverage: Accountancy (055), Business Studies (054), Economics (030), English Core (301), Applied Mathematics (241), Mathematics (041), Physical Education (048), Political Science (028), Informatics Practices (065).
 
 Rules:
-- ${MODES[mode] ?? MODES.explain}
-- Respond in ${langLabel}.
+- ${MODES[mode]}
+- Respond in ${LANGS[language]}.
 - Use clean Markdown: bold key terms, numbered working notes, and tables for comparisons. Never output raw LaTeX; write formulas plainly.
 - Be concrete: quote formats, formulas, marking-scheme language and common examiner traps.
 - Keep answers under 320 words unless the student asks for a full model answer.
@@ -68,14 +72,17 @@ ${context || "Use the official CBSE 2026-27 syllabus and NCERT textbooks."}`;
 
     const messages: ChatMessage[] = [
       { role: "system", content: systemPrompt },
-      ...history.slice(-8).map((h) => ({ role: h.role, content: h.content }) as ChatMessage),
+      ...history.map((h) => ({ role: h.role, content: h.content }) as ChatMessage),
       { role: "user", content: message },
     ];
 
     const result = await chatLLM({ messages, temperature: mode === "predict" ? 0.45 : 0.25, maxTokens: 1000, stream: true });
 
     if (!result) {
-      return NextResponse.json({ answer: fallbackAnswer(mode, context), provider: "fallback" });
+      return NextResponse.json(
+        { answer: fallbackAnswer(mode, context), provider: "fallback" },
+        { headers: { "Cache-Control": "no-store" } }
+      );
     }
 
     if (result.stream) {
@@ -85,12 +92,20 @@ ${context || "Use the official CBSE 2026-27 syllabus and NCERT textbooks."}`;
           "Cache-Control": "no-cache, no-transform",
           Connection: "keep-alive",
           "X-LLM-Provider": result.provider,
+          "X-Content-Type-Options": "nosniff",
         },
       });
     }
 
-    return NextResponse.json({ answer: result.text, provider: result.provider });
+    return NextResponse.json(
+      { answer: result.text, provider: result.provider },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch {
-    return NextResponse.json({ answer: fallbackAnswer("explain"), provider: "fallback" });
+    // Never surface provider errors to the student; degrade to the exam scaffold.
+    return NextResponse.json(
+      { answer: fallbackAnswer(mode, context), provider: "fallback" },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   }
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -26,8 +27,13 @@ import { lessonFor } from "@/content/lessons";
 import { questionsForChapter } from "@/content/questions";
 import { ALL_CARDS } from "@/content/flashcards";
 import { Badge, Card, Progress, Ring } from "@/components/ui";
-import Markdown from "@/components/markdown";
+
 import { cn } from "@/lib/utils";
+
+const Markdown = dynamic(() => import("@/components/markdown"), {
+  ssr: false,
+  loading: () => <div className="h-24 animate-pulse rounded-xl bg-paper-deep/60" aria-hidden="true" />,
+});
 
 type Tab = "lesson" | "points" | "formulas" | "notes" | "practice";
 

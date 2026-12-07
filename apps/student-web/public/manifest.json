@@ -1,9 +1,16 @@
 {
-  "name": "CBSE Commerce OS — Class XII",
-  "short_name": "Commerce OS",
-  "description": "Multilingual AI-powered academic platform for CBSE Class XII Commerce (2026–27)",
+  "name": "ArthaClass — CBSE Class XII Commerce",
+  "short_name": "ArthaClass",
+  "description": "NCERT-aligned lessons, board-pattern mocks, spaced repetition and an AI tutor for CBSE Class XII Commerce (2026–27).",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#4f46e5"
+  "orientation": "portrait-primary",
+  "background_color": "#faf7f0",
+  "theme_color": "#0b5d46",
+  "lang": "en-IN",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
 }

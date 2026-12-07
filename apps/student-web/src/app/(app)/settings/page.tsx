@@ -97,20 +97,20 @@ export default function SettingsPage() {
         <SectionHeader eyebrow="Profile" title="About you" />
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="label">Full name</label>
-            <input className="input" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
+            <label className="label" htmlFor="profile-name">Full name</label>
+            <input id="profile-name" className="input" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
           </div>
           <div>
-            <label className="label">Board exam date</label>
-            <input type="date" className="input" value={form.exam_date} onChange={(e) => setForm({ ...form, exam_date: e.target.value })} />
+            <label className="label" htmlFor="profile-exam-date">Board exam date</label>
+            <input id="profile-exam-date" type="date" className="input" value={form.exam_date} onChange={(e) => setForm({ ...form, exam_date: e.target.value })} />
           </div>
           <div>
-            <label className="label">Target score (%)</label>
-            <input type="number" min={40} max={100} className="input" value={form.target_score} onChange={(e) => setForm({ ...form, target_score: Number(e.target.value) })} />
+            <label className="label" htmlFor="profile-target">Target score (%)</label>
+            <input id="profile-target" type="number" min={40} max={100} className="input" value={form.target_score} onChange={(e) => setForm({ ...form, target_score: Number(e.target.value) })} />
           </div>
           <div>
-            <label className="label">Daily study minutes</label>
-            <input type="number" min={30} max={600} step={15} className="input" value={form.daily_study_minutes} onChange={(e) => setForm({ ...form, daily_study_minutes: Number(e.target.value) })} />
+            <label className="label" htmlFor="profile-minutes">Daily study minutes</label>
+            <input id="profile-minutes" type="number" min={30} max={600} step={15} className="input" value={form.daily_study_minutes} onChange={(e) => setForm({ ...form, daily_study_minutes: Number(e.target.value) })} />
           </div>
         </div>
 

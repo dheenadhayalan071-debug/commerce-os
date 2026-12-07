@@ -234,7 +234,7 @@ export default function LandingPage() {
                   </div>
                   <div>
                     <label className="label" htmlFor="password">Password</label>
-                    <input id="password" type="password" required minLength={6} className="input" placeholder="At least 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} />
+                    <input id="password" type="password" required minLength={8} className="input" placeholder="At least 8 characters" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} />
                   </div>
                   {error && <p className="rounded-lg border border-rose/20 bg-rose-soft px-3 py-2 text-[11px] font-medium leading-relaxed text-rose">{error}</p>}
                   {notice && <p className="rounded-lg border border-brand/20 bg-brand-soft px-3 py-2 text-[11px] font-medium leading-relaxed text-brand">{notice}</p>}

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -25,8 +26,13 @@ import { lessonFor } from "@/content/lessons";
 import { nextBestChapter, predictedBand, weakChapters, overallCoverage } from "@/lib/analytics";
 import { BarChart, CHART_COLORS, SubjectBars } from "@/components/charts";
 import { Badge, Card, Progress, Ring, SectionHeader, Skeleton, Stat } from "@/components/ui";
-import Markdown from "@/components/markdown";
+
 import { cn, daysBetween, formatMinutes, greeting, shortDate, todayKey } from "@/lib/utils";
+
+const Markdown = dynamic(() => import("@/components/markdown"), {
+  ssr: false,
+  loading: () => <div className="h-24 animate-pulse rounded-xl bg-paper-deep/60" aria-hidden="true" />,
+});
 
 export default function DashboardPage() {
   const router = useRouter();

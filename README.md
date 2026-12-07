@@ -38,7 +38,7 @@ switches between **Supabase** (signed in) and **localStorage** (preview mode).
 ```
 apps/student-web/          Next.js 15 · React 19 · TypeScript · Tailwind v4
   src/app/(app)/           authenticated shell + 10 product routes
-  src/app/api/             tutor (SSE streaming) · evaluate · briefing
+  src/app/api/             tutor (SSE streaming) · evaluate · briefing · health
   src/content/             9 subjects · 90 chapters · 23 deep lessons · 104 questions · 26 card sets · 40 resources
   src/lib/                 store · analytics · srs · plan · llm · utils
   src/components/          ui primitives · charts · markdown · AppShell
@@ -59,10 +59,18 @@ Provider-agnostic gateway with ordered fallbacks:
 `/api/tutor` streams tokens over SSE; `/api/evaluate` returns JSON marks, band and missing value points;
 `/api/briefing` returns three bullets for the day, cached per readiness state in `sessionStorage`.
 
+Every AI route shares the guards in `src/lib/http.ts`: per-client rate limiting (429 + `Retry-After`),
+a body-byte ceiling enforced against both `content-length` and the actual payload, string/array
+truncation, chat history restricted to real user/assistant turns, and 405/400 responses for the
+wrong verb or shape. Provider calls are time-boxed (`LLM_TIMEOUT_MS`, default 20 s) so a hung
+upstream can never pin a serverless invocation. `/api/health` reports booleans only — never keys.
+
 ### Data — Supabase (`hzyotjmjgnwvtkkzhycq`, `ap-south-1`)
 
 16 tables, row-level security on every student table (`auth.uid() = user_id`), public read on
-curriculum content. Student tables: `student_profiles`, `lesson_state`, `notes`, `flashcards`,
+curriculum content. Policies are scoped to the `authenticated` role and the curriculum tables are
+read-only for browsers — the service role is the only writer. Schema changes live in
+`supabase/migrations/*.sql`; each file ends with a ROLLBACK block. Student tables: `student_profiles`, `lesson_state`, `notes`, `flashcards`,
 `question_attempts`, `study_sessions`, `study_tasks`, `exam_attempts`. Content tables:
 `subjects`, `chapters`, `lessons`, `questions`, `official_resources`, `academic_sessions`,
 `lesson_progress`, `topic_mastery`.
@@ -101,8 +109,12 @@ npm run dev                       # http://localhost:3000
 python3 -m venv .venv
 .venv/bin/pip install -r backend/requirements.txt
 PYTHONPATH=. .venv/bin/uvicorn backend.main:app --host 0.0.0.0 --port 8000
-PYTHONPATH=. .venv/bin/pytest -v backend/tests/test_api.py
+PYTHONPATH=. .venv/bin/pytest -q backend/tests     # run from the repo root
 ```
+
+Tests: `npm test` (Vitest — roadmap engine, SM-2 scheduler, analytics, request guards) and
+`pytest backend/tests` (mastery formula, numerical evaluator, API flow, CORS allow-list,
+password policy, login rate limit). Both suites must be green before a deploy.
 
 Production build: `npm run build` (all routes must prerender or stay dynamic — do not add
 server-only secrets to client components).
@@ -117,6 +129,10 @@ server-only secrets to client components).
 | `GEMINI_API_KEY` | Vercel (optional) | First fallback |
 | `OPENROUTER_API_KEY` | Vercel (optional) | Second fallback |
 | `BACKEND_URL` | Vercel (optional) | FastAPI service proxy for the legacy endpoints |
+| `NEXT_PUBLIC_SITE_URL` | Vercel (optional) | Canonical origin for metadata, robots and sitemap |
+| `CORS_ORIGINS` | backend (optional) | Comma-separated browser origins allowed by FastAPI |
+| `SECRET_KEY` | backend (required in prod) | JWT signing key — startup warns while the default is in use |
+| `LLM_TIMEOUT_MS` | Vercel (optional) | Per-provider timeout, default `20000` |
 
 ## 7. Google sign-in setup (one-time)
 
@@ -161,3 +177,6 @@ Push to `main` → Vercel production build → verify `https://commerce-os-2027.
 - All AI calls go through `src/lib/llm.ts`; add providers there, not inside routes.
 - Content lives in `src/content/*`; keep `chapter.id` slugs stable once referenced by a student row.
 - Preview mode must always work with zero configuration — it is the product demo.
+- A change is not done until `npm test` + `pytest backend/tests` + `npm run build` are all green.
+- Supabase auth `Site URL` must stay on the production domain; `localhost` there breaks every
+  confirmation and recovery email. Allowed redirects: `<site>/auth/callback`.
