@@ -1,0 +1,485 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Brain,
+  Check,
+  ChevronRight,
+  ClipboardList,
+  Clock,
+  Flame,
+  RefreshCw,
+  Sparkles,
+  Target,
+  TrendingUp,
+  Zap,
+} from "lucide-react";
+import { useStudent } from "@/lib/store";
+import { SUBJECT_BY_CODE } from "@/content/subjects";
+import { lessonFor } from "@/content/lessons";
+import { nextBestChapter, predictedBand, weakChapters, overallCoverage } from "@/lib/analytics";
+import { BarChart, CHART_COLORS, SubjectBars } from "@/components/charts";
+import { Badge, Card, Progress, Ring, SectionHeader, Skeleton, Stat } from "@/components/ui";
+import Markdown from "@/components/markdown";
+import { cn, daysBetween, formatMinutes, greeting, shortDate, todayKey } from "@/lib/utils";
+
+export default function DashboardPage() {
+  const router = useRouter();
+  const {
+    profile,
+    subjects,
+    stats,
+    readinessScore,
+    perSubject,
+    streak,
+    minutesToday,
+    dueCards,
+    weekly,
+    tasks,
+    toggleTask,
+    generatePlan,
+    attempts,
+    exams,
+    notes,
+    lessonState,
+  } = useStudent();
+
+  const [briefing, setBriefing] = useState<string | null>(null);
+  const [briefingBusy, setBriefingBusy] = useState(true);
+
+  const daysLeft = Math.max(0, daysBetween(new Date(), profile?.exam_date ?? "2027-02-16"));
+  const nextBest = useMemo(() => nextBestChapter(stats, subjects), [stats, subjects]);
+  const coverage = overallCoverage(stats);
+  const weak = useMemo(() => weakChapters(stats, 4), [stats]);
+  const todayTasks = tasks.filter((t) => t.scheduled_date === todayKey());
+  const pendingToday = todayTasks.filter((t) => t.status !== "completed");
+  const doneToday = todayTasks.filter((t) => t.status === "completed");
+  const totalAccuracy = attempts.length
+    ? Math.round((attempts.filter((a) => a.is_correct).length / attempts.length) * 100)
+    : 0;
+  const selectedSubjects = perSubject.filter((p) => subjects.includes(p.code));
+
+  const chartData = weekly.map((d) => ({ label: shortDate(d.date), value: d.minutes }));
+
+  useEffect(() => {
+    let cancelled = false;
+    const payload = {
+      name: profile?.full_name?.split(" ")[0] ?? "Student",
+      daysToExam: daysLeft,
+      readiness: readinessScore,
+      streak,
+      minutesToday,
+      dailyTarget: profile?.daily_study_minutes ?? 180,
+      dueCards: dueCards.length,
+      weak: weak.map((w) => `${SUBJECT_BY_CODE[w.chapter.subject].short}: ${w.chapter.title} (${w.accuracy}%)`),
+      subjects: perSubject.filter((p) => subjects.includes(p.code)).map((p) => `${SUBJECT_BY_CODE[p.code].short} ${p.score}/100`),
+    };
+    const cacheKey = `artha.briefing.${todayKey()}.${readinessScore}.${dueCards.length}`;
+    const cached = typeof window !== "undefined" ? window.sessionStorage.getItem(cacheKey) : null;
+    if (cached) {
+      setBriefing(cached);
+      setBriefingBusy(false);
+      return;
+    }
+    setBriefingBusy(true);
+    fetch("/api/briefing", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (cancelled) return;
+        setBriefing(d.briefing ?? null);
+        if (d.briefing) window.sessionStorage.setItem(cacheKey, d.briefing);
+      })
+      .catch(() => !cancelled && setBriefing(null))
+      .finally(() => !cancelled && setBriefingBusy(false));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readinessScore, dueCards.length, daysLeft, minutesToday]);
+
+  const nextLesson = nextBest ? lessonFor(nextBest.id) : null;
+  const nextHref = nextBest ? `/learn/${nextBest.subject.toLowerCase()}/${nextBest.id}` : "/learn";
+  const predicted = readinessScore ? predictedBand(readinessScore, subjects[0] ?? "ACC") : null;
+
+  return (
+    <div className="space-y-5">
+      {/* ------------------------------- hero row ------------------------------- */}
+      <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
+        <Card className="relative overflow-hidden border-brand/15 bg-gradient-to-br from-[#0c2a22] via-[#0b3d2f] to-[#0b5d46] p-6 text-paper sm:p-7">
+          <div className="paper-grain absolute inset-0 opacity-[0.12]" />
+          <div className="relative">
+            <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-emerald-100/80">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1">
+                <Flame className="h-3 w-3 text-amber-300" /> {streak}-day streak
+              </span>
+              <span className="rounded-full bg-white/10 px-2.5 py-1">{daysLeft} days to boards</span>
+              <span className="rounded-full bg-white/10 px-2.5 py-1">{formatMinutes(minutesToday)} today</span>
+            </div>
+
+            <h1 className="mt-4 font-display text-[26px] font-semibold leading-tight tracking-tight sm:text-[32px]">
+              {greeting()}, {profile?.full_name?.split(" ")[0] ?? "Student"}.
+            </h1>
+            <p className="mt-1.5 max-w-xl text-[13.5px] leading-relaxed text-emerald-50/80">
+              {pendingToday.length > 0
+                ? `${pendingToday.length} blocks left in today's plan. Start with the one that moves your readiness the most.`
+                : "Your day is clear. The highest-leverage move is one focused block on your weakest high-weightage chapter."}
+            </p>
+
+            {nextBest && (
+              <div className="mt-5 rounded-2xl border border-white/15 bg-white/[0.07] p-4 backdrop-blur-sm">
+                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-amber-200/90">
+                  <Sparkles className="h-3 w-3" /> Next best action
+                </div>
+                <p className="mt-1.5 font-display text-lg font-semibold leading-snug">{nextBest.title}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10.5px] font-semibold">
+                    {SUBJECT_BY_CODE[nextBest.subject].name}
+                  </span>
+                  <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10.5px] font-semibold">~{nextBest.minutes} min</span>
+                  <span className="rounded-full bg-amber-300/20 px-2.5 py-1 text-[10.5px] font-semibold text-amber-100">
+                    {nextBest.marks} marks · high return
+                  </span>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Link href={nextHref} className="inline-flex items-center gap-1.5 rounded-xl bg-paper px-3.5 py-2 text-[12px] font-bold text-brand transition hover:bg-white">
+                    {nextLesson ? "Open lesson" : "Open chapter"} <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                  <button
+                    onClick={() => {
+                      sessionStorage.setItem("artha.tutor.seed", JSON.stringify({ chapterId: nextBest.id, prompt: `Teach me ${nextBest.title} for the CBSE board exam, with the key formats and one worked example.` }));
+                      router.push("/tutor");
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 px-3.5 py-2 text-[12px] font-semibold text-paper transition hover:bg-white/10"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" /> Ask AI tutor
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </Card>
+
+        <Card className="flex flex-col justify-between p-5">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="eyebrow">Board readiness</p>
+              <p className="mt-1 text-[12px] text-muted">Mastery · coverage · retention</p>
+            </div>
+            <Badge tone={readinessScore >= 70 ? "brand" : readinessScore >= 40 ? "ochre" : "rose"} dot>
+              {readinessScore >= 70 ? "On track" : readinessScore >= 40 ? "Building" : "Early days"}
+            </Badge>
+          </div>
+
+          <div className="my-4 flex items-center gap-5">
+            <Ring value={readinessScore} size={116} stroke={11} sublabel="readiness" />
+            <div className="space-y-2.5 text-[12px]">
+              <div>
+                <p className="text-muted">Chapters complete</p>
+                <p className="font-semibold text-ink">
+                  {coverage.done} <span className="font-normal text-muted">/ {coverage.total}</span>
+                </p>
+              </div>
+              <div>
+                <p className="text-muted">Practice accuracy</p>
+                <p className="font-semibold text-ink">{totalAccuracy}%</p>
+              </div>
+              <div>
+                <p className="text-muted">Cards due</p>
+                <p className="font-semibold text-ink">{dueCards.length}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-line bg-paper/70 p-3">
+            <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">Projected board band</p>
+            <p className="mt-1 font-display text-lg font-semibold text-ink">
+              {predicted ? `${predicted.band} / ${predicted.max}` : "Not enough evidence yet"}
+            </p>
+            <p className="mt-0.5 text-[10.5px] text-muted">
+              {readinessScore < 25 ? "Take a diagnostic to calibrate your baseline." : "Recalculated after every practice set."}
+            </p>
+          </div>
+        </Card>
+      </div>
+
+      {/* ------------------------------- stat tiles ------------------------------- */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Today" value={formatMinutes(minutesToday)} sub={`Target ${formatMinutes(profile?.daily_study_minutes ?? 180)}`} icon={<Clock className="h-3.5 w-3.5" />} tone="brand" />
+        <Stat label="Streak" value={`${streak} days`} sub={streak >= 7 ? "Habit locked in" : "Two days makes a habit"} icon={<Flame className="h-3.5 w-3.5" />} tone="ochre" />
+        <Stat label="Questions solved" value={attempts.length} sub={`${totalAccuracy}% accuracy`} icon={<Target className="h-3.5 w-3.5" />} tone="sky" />
+        <Stat label="Revision due" value={dueCards.length} sub={dueCards.length ? "Clear before midnight" : "All caught up"} icon={<Brain className="h-3.5 w-3.5" />} tone="plum" />
+      </div>
+
+      {/* ------------------------------ mission + AI ------------------------------ */}
+      <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+        <Card className="p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="eyebrow">Today · {shortDate(todayKey())}</p>
+              <h2 className="mt-1 font-display text-xl font-semibold text-ink">Your study plan</h2>
+            </div>
+            <div className="flex items-center gap-2">
+              <button onClick={generatePlan} className="btn-secondary !px-3 !py-2 text-[11.5px]">
+                <RefreshCw className="h-3.5 w-3.5" /> Regenerate
+              </button>
+              <Link href="/planner" className="btn-ghost !px-2 !py-2 text-[11.5px]">
+                Week <ChevronRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="mt-3 flex items-center gap-3">
+            <Progress value={todayTasks.length ? (doneToday.length / todayTasks.length) * 100 : 0} className="flex-1" />
+            <span className="text-[11px] font-semibold text-muted">
+              {doneToday.length}/{todayTasks.length || 0}
+            </span>
+          </div>
+
+          <div className="mt-4 space-y-2">
+            {todayTasks.length === 0 && (
+              <div className="rounded-xl border border-dashed border-line bg-paper/60 p-5 text-center">
+                <p className="text-[13px] font-semibold text-ink">No tasks scheduled for today</p>
+                <p className="mt-1 text-[11.5px] text-muted">Generate a 7-day adaptive plan based on your weak chapters and remaining days.</p>
+                <button onClick={generatePlan} className="btn-primary mt-3 !py-2 text-xs">
+                  <Zap className="h-3.5 w-3.5" /> Build my plan
+                </button>
+              </div>
+            )}
+
+            {[...pendingToday, ...doneToday].slice(0, 5).map((task) => {
+              const sub = SUBJECT_BY_CODE[task.subject_code as keyof typeof SUBJECT_BY_CODE];
+              const done = task.status === "completed";
+              return (
+                <div
+                  key={task.id}
+                  className={cn(
+                    "group flex items-center gap-3 rounded-xl border px-3 py-2.5 transition",
+                    done ? "border-line/60 bg-paper/50" : "border-line bg-surface hover:border-brand/30"
+                  )}
+                >
+                  <button
+                    onClick={() => toggleTask(task)}
+                    className={cn(
+                      "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition",
+                      done ? "border-brand bg-brand text-paper" : "border-line bg-surface hover:border-brand"
+                    )}
+                    aria-label={done ? "Mark pending" : "Mark complete"}
+                  >
+                    {done && <Check className="h-3 w-3" />}
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <p className={cn("truncate text-[12.5px] font-semibold", done ? "text-muted line-through" : "text-ink")}>{task.title}</p>
+                    <p className="mt-0.5 text-[10.5px] text-muted">
+                      {sub?.short ?? "All subjects"} · {task.planned_minutes} min · {task.task_type}
+                    </p>
+                  </div>
+                  {task.chapter_key && (
+                    <Link
+                      href={`/learn/${task.subject_code.toLowerCase()}/${task.chapter_key}`}
+                      className="hidden shrink-0 rounded-lg border border-line px-2 py-1 text-[10.5px] font-semibold text-ink-soft hover:border-brand hover:text-brand sm:block"
+                    >
+                      Open
+                    </Link>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+
+        <div className="space-y-4">
+          <Card className="border-brand/15 bg-brand-soft/40 p-5">
+            <div className="flex items-center justify-between">
+              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-brand">
+                <Sparkles className="h-3.5 w-3.5" /> Daily briefing
+              </p>
+              <span className="text-[10px] font-medium text-brand/70">AI</span>
+            </div>
+            {briefingBusy ? (
+              <div className="mt-3 space-y-2">
+                <Skeleton className="h-3 w-full" />
+                <Skeleton className="h-3 w-5/6" />
+                <Skeleton className="h-3 w-4/6" />
+              </div>
+            ) : briefing ? (
+              <Markdown className="mt-2 text-[12.5px] leading-relaxed [&_.lesson-prose]:text-[12.5px]">{briefing}</Markdown>
+            ) : (
+              <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
+                Add a `GROQ_API_KEY` to unlock the live academic-director briefing. Your plan and analytics still work offline.
+              </p>
+            )}
+            <Link href="/tutor" className="mt-3 inline-flex items-center gap-1 text-[11.5px] font-semibold text-brand hover:underline">
+              Open AI tutor <ArrowUpRight className="h-3 w-3" />
+            </Link>
+          </Card>
+
+          <Card className="p-5">
+            <div className="flex items-center justify-between">
+              <p className="eyebrow">Revision queue</p>
+              <Badge tone={dueCards.length ? "ochre" : "brand"}>{dueCards.length} due</Badge>
+            </div>
+            <p className="mt-2 text-[12.5px] leading-relaxed text-ink-soft">
+              {dueCards.length
+                ? "Spaced repetition predicts retention better than re-reading. Clear the deck in 10 minutes."
+                : "Nothing due right now. Cards resurface exactly when you're about to forget them."}
+            </p>
+            <div className="mt-3 flex gap-2">
+              <Link href="/practice?mode=flashcards" className="btn-primary flex-1 !py-2 text-[11.5px]">
+                <Brain className="h-3.5 w-3.5" /> Review cards
+              </Link>
+              <Link href="/tests" className="btn-secondary flex-1 !py-2 text-[11.5px]">
+                <ClipboardList className="h-3.5 w-3.5" /> Mock test
+              </Link>
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      {/* ------------------------------- subjects ------------------------------- */}
+      <div>
+        <SectionHeader
+          eyebrow="Curriculum"
+          title="Subject mastery"
+          subtitle="Weighted by board marks. Open any subject to see chapter-level evidence."
+          action={
+            <Link href="/learn" className="btn-secondary !py-2 text-xs">
+              <BookOpen className="h-3.5 w-3.5" /> All subjects
+            </Link>
+          }
+        />
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {selectedSubjects.map((p) => {
+            const s = SUBJECT_BY_CODE[p.code];
+            const subStats = Object.values(stats).filter((st) => st.chapter.subject === p.code);
+            const done = subStats.filter((st) => st.completed).length;
+            const next = subStats.find((st) => !st.completed);
+            const band = predictedBand(p.score, p.code);
+            return (
+              <Link key={p.code} href={`/learn/${p.code.toLowerCase()}`} className="group card p-4 transition hover:border-brand/30 hover:shadow-float">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-[16px] font-semibold text-ink">{s.name}</p>
+                    <p className="mt-0.5 text-[10.5px] text-muted">
+                      {s.cbseCode} · {s.marks.theory} marks theory
+                    </p>
+                  </div>
+                  <Ring value={p.score} size={46} stroke={5} label={<span className="font-display text-[13px] font-semibold">{p.score}</span>} />
+                </div>
+                <div className="mt-3 flex items-center justify-between text-[10.5px] text-muted">
+                  <span>{done}/{p.total} chapters</span>
+                  <span>Projected {band.band}</span>
+                </div>
+                <Progress value={p.score} className="mt-2" tone={p.score >= 70 ? "brand" : p.score >= 40 ? "ochre" : "rose"} />
+                {next && (
+                  <p className="mt-2.5 flex items-center gap-1 truncate text-[11px] font-medium text-ink-soft">
+                    Next: <span className="truncate">{next.chapter.title}</span>
+                  </p>
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* --------------------------- activity + weak spots --------------------------- */}
+      <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
+        <Card className="p-5">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="eyebrow">Consistency</p>
+              <h3 className="mt-1 font-display text-lg font-semibold text-ink">Study minutes · last 14 days</h3>
+            </div>
+            <Badge tone="brand">
+              <TrendingUp className="h-3 w-3" /> {formatMinutes(weekly.reduce((s, d) => s + d.minutes, 0))}
+            </Badge>
+          </div>
+          <div className="mt-4">
+            <BarChart data={chartData} height={132} target={profile?.daily_study_minutes ?? 180} />
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line-soft pt-3 text-[11px] text-muted">
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-brand" /> Daily minutes</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-3 border-t border-dashed border-ochre" /> Target {formatMinutes(profile?.daily_study_minutes ?? 180)}</span>
+          </div>
+        </Card>
+
+        <Card className="p-5">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="eyebrow">Diagnostics</p>
+              <h3 className="mt-1 font-display text-lg font-semibold text-ink">Where marks leak</h3>
+            </div>
+            <Link href="/analytics" className="text-[11px] font-semibold text-brand hover:underline">
+              Full report
+            </Link>
+          </div>
+          <div className="mt-3 space-y-2.5">
+            {weak.length === 0 && (
+              <p className="rounded-xl border border-dashed border-line bg-paper/60 px-3 py-5 text-center text-[11.5px] text-muted">
+                Solve a practice set to surface your weak chapters automatically.
+              </p>
+            )}
+            {weak.map((w) => (
+              <Link key={w.chapter.id} href={`/practice?chapter=${w.chapter.id}`} className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 hover:border-brand/30">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-soft text-[11px] font-bold text-rose">
+                  {w.accuracy}%
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[12px] font-semibold text-ink">{w.chapter.title}</p>
+                  <p className="text-[10.5px] text-muted">
+                    {SUBJECT_BY_CODE[w.chapter.subject].short} · {w.attempts} attempts · {w.chapter.marks} marks
+                  </p>
+                </div>
+                <ChevronRight className="h-3.5 w-3.5 text-muted" />
+              </Link>
+            ))}
+          </div>
+          {subjectTimeSafe(subjects, perSubject) && (
+            <div className="mt-4 border-t border-line-soft pt-3">
+              <p className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">Subject readiness</p>
+              <SubjectBars rows={perSubject.map((p, i) => ({ label: SUBJECT_BY_CODE[p.code].short, value: p.score, color: CHART_COLORS[i % CHART_COLORS.length] }))} />
+            </div>
+          )}
+        </Card>
+      </div>
+
+      {/* ------------------------------- recent -------------------------------- */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Link href="/tests" className="card flex items-center gap-3 p-4 hover:border-brand/30">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand"><ClipboardList className="h-4 w-4" /></span>
+          <div className="min-w-0">
+            <p className="text-[12.5px] font-semibold text-ink">Mock tests</p>
+            <p className="text-[10.5px] text-muted">{exams.length ? `${exams.length} attempts · last ${Math.round(Number(exams[0]?.percentage ?? 0))}%` : "Start with a diagnostic"}</p>
+          </div>
+        </Link>
+        <Link href="/practice" className="card flex items-center gap-3 p-4 hover:border-brand/30">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ochre-soft text-ochre"><Brain className="h-4 w-4" /></span>
+          <div className="min-w-0">
+            <p className="text-[12.5px] font-semibold text-ink">Practice engine</p>
+            <p className="text-[10.5px] text-muted">{attempts.length ? `${attempts.length} questions attempted` : "Adaptive drills by chapter"}</p>
+          </div>
+        </Link>
+        <Link href="/learn" className="card flex items-center gap-3 p-4 hover:border-brand/30">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-plum-soft text-plum"><BookOpen className="h-4 w-4" /></span>
+          <div className="min-w-0">
+            <p className="text-[12.5px] font-semibold text-ink">Your notes</p>
+            <p className="text-[10.5px] text-muted">{Object.values(notes).filter((n) => n?.trim()).length} chapters annotated · {Object.values(lessonState).filter((l) => l.bookmarked).length} saved</p>
+          </div>
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+// helpers used only for a subtle conditional
+function subjectTimeSafe(subjects: string[], per: { code: string; score: number }[]) {
+  return subjects.length > 1 && per.length > 1;
+}
