@@ -126,11 +126,11 @@ function FocusTimer() {
           "flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition",
           running ? "border-brand/30 bg-brand-soft text-brand" : "border-line bg-surface text-ink-soft hover:border-ink/20"
         )}
-        aria-label="Focus timer"
       >
-        <Clock className={cn("h-3.5 w-3.5", running && "animate-pulse")} />
+        <span className="sr-only">Focus timer</span>
+        <Clock className={cn("h-3.5 w-3.5", running && "animate-pulse")} aria-hidden="true" />
         <span className="font-mono">{formatClock(left)}</span>
-        {running ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+        {running ? <Pause className="h-3 w-3" aria-hidden="true" /> : <Play className="h-3 w-3" aria-hidden="true" />}
       </button>
 
       {open && (
@@ -183,17 +183,6 @@ function FocusTimer() {
   );
 }
 
-/** First letters of the first two words — mirrors what <Avatar> renders. */
-function initialsOf(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0] ?? "")
-    .join("")
-    .toUpperCase();
-}
-
 function UserMenu() {
   const { profile, user, signOut, preview, exitPreview } = useStudent();
   const [open, setOpen] = useState(false);
@@ -210,11 +199,9 @@ function UserMenu() {
       <button
         onClick={() => setOpen((o) => !o)}
         className="flex items-center gap-1 rounded-full p-0.5 hover:bg-paper-deep"
-        // The avatar shows initials; axe requires that visible text to appear in the
-        // accessible name, so the name includes them too.
-        aria-label={`Account menu (${initialsOf(profile?.full_name ?? "Student")})`}
         aria-expanded={open}
       >
+        <span className="sr-only">Account menu</span>
         <Avatar name={profile?.full_name ?? "Student"} size={30} />
       </button>
       {open && (
@@ -530,10 +517,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <button
               onClick={() => setPaletteOpen(true)}
               className="hidden items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-muted hover:text-ink sm:flex"
-              aria-label="Search (⌘K)"
             >
               <Search className="h-3.5 w-3.5" aria-hidden="true" />
-              <kbd className="hidden text-[10px] lg:inline" aria-hidden="true">⌘K</kbd>
+              <span className="sr-only">Search</span>
+              <kbd className="hidden text-[10px] lg:inline">⌘K</kbd>
             </button>
             <UserMenu />
           </div>
