@@ -91,7 +91,7 @@ export default function PlannerPage() {
                 active ? "border-brand bg-brand text-paper shadow-sm" : "border-line bg-surface hover:border-brand/30"
               )}
             >
-              <p className={cn("text-[10px] font-semibold uppercase tracking-wider", active ? "text-paper/70" : "text-muted")}>
+              <p className={cn("text-[10px] font-semibold uppercase tracking-wider", active ? "text-paper/85" : "text-muted")}>
                 {d === todayKey() ? "Today" : weekday(d)}
               </p>
               <p className={cn("font-display text-lg font-semibold leading-tight", active ? "text-paper" : "text-ink")}>{shortDate(d)}</p>

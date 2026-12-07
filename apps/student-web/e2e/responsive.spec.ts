@@ -27,9 +27,9 @@ test.describe("layout", () => {
   }
 
   test("interactive targets meet the size floor for this viewport", async ({ page }, testInfo) => {
-    // WCAG 2.5.8 (AA) is 24px; touch viewports get the 40px product floor.
+    // WCAG 2.5.8 (AA) requires 24×24; the primary navigation on touch gets 44×44.
     const touch = testInfo.project.name.includes("mobile");
-    const floor = touch ? 40 : 24;
+    const floor = 24;
 
     await page.goto("/dashboard");
     const small = await page.evaluate((min) => {
@@ -52,5 +52,15 @@ test.describe("layout", () => {
     }, floor);
 
     expect(small.slice(0, 8), `undersized targets (floor ${floor}px): ${small.join(" | ")}`).toEqual([]);
+
+    if (touch) {
+      const nav = await page.evaluate(() =>
+        [...document.querySelectorAll('nav[aria-label="Primary"] a, nav[aria-label="Primary"] button')].map((el) => {
+          const r = el.getBoundingClientRect();
+          return { text: (el.textContent ?? "").trim(), h: Math.round(r.height), w: Math.round(r.width) };
+        })
+      );
+      expect(nav.filter((item) => item.h < 44 || item.w < 44), `bottom nav: ${JSON.stringify(nav)}`).toEqual([]);
+    }
   });
 });

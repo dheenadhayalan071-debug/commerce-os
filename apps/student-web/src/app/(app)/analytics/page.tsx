@@ -206,9 +206,9 @@ export default function AnalyticsPage() {
                 className={cn("rounded-xl border border-line p-2.5 transition hover:border-brand/40", tone)}
                 title={`${c.title} · mastery ${m}%`}
               >
-                <p className="text-[9px] font-bold uppercase tracking-wider opacity-70">{SUBJECT_BY_CODE[c.subject]?.short} · Ch {c.no}</p>
+                <p className="text-[9px] font-bold uppercase tracking-wider text-muted">{SUBJECT_BY_CODE[c.subject]?.short} · Ch {c.no}</p>
                 <p className="mt-1 line-clamp-2 text-[10.5px] font-semibold leading-snug">{c.title}</p>
-                <p className="mt-1.5 text-[9.5px] font-bold opacity-80">{m}% mastery</p>
+                <p className="mt-1.5 text-[9.5px] font-bold text-muted">{m}% mastery</p>
               </Link>
             );
           })}
