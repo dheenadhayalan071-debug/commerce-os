@@ -18,6 +18,9 @@ import {
 import { supabase } from "@/lib/supabase";
 import { useStudent } from "@/lib/store";
 import { SUBJECTS } from "@/content/subjects";
+import { CHAPTERS } from "@/content/chapters";
+import { QUESTIONS } from "@/content/questions";
+import { LESSONS } from "@/content/lessons";
 
 const FEATURES = [
   {
@@ -146,10 +149,10 @@ export default function LandingPage() {
 
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-5">
               {[
-                { k: "9", v: "subjects" },
-                { k: "90", v: "chapters mapped" },
-                { k: "24", v: "deep-dive lessons" },
-                { k: "88", v: "board-style questions" },
+                { k: String(SUBJECTS.length), v: "subjects" },
+                { k: String(CHAPTERS.length), v: "chapters mapped" },
+                { k: String(LESSONS.length), v: "deep-dive lessons" },
+                { k: String(QUESTIONS.length), v: "board-style questions" },
               ].map((s) => (
                 <div key={s.v}>
                   <p className="font-display text-2xl font-semibold leading-none text-ink">{s.k}</p>
