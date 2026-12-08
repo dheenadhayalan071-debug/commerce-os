@@ -96,7 +96,42 @@ read-only for browsers — the service role is the only writer. Schema changes l
 - **Duolingo grammar** — zig-zag path with done/today/missed/upcoming nodes, weekly quests, streak and XP (XP = planned minutes ÷ 2), day checklists with one-tap completion that logs a study session and feeds mastery.
 - **Depth per task** — learn tasks expose the chapter lesson plus a "Teach me this chapter" action that seeds the AI tutor with a Byju's-style structure: real-life example → board definition → three value points → solved example → two common mistakes → self-check.
 
-## 4. Learning model
+## 4. Readiness diagnostic (`/diagnostic`) — the entry point
+
+Everything else in the app is only as good as the student's answer to "where am I right now?".
+The diagnostic is that answer, and it is the first thing a new student is pointed at.
+
+- **Bank** — `src/content/diagnostic.ts`: 54 items, six per subject across all nine subjects. Every
+  subject contributes recall, understanding, two application and two analysis items, so a high score
+  cannot come from definitions alone. Each item is a single-answer MCQ with a written explanation.
+- **Blueprint** — `src/lib/diagnostic-bank.ts` takes one item of each skill per selected subject:
+  30 questions for the default six subjects, 36 if all nine are selected, 18 in Quick mode. Selection
+  is seeded, so the same seed rebuilds the same paper and a retake varies.
+- **Scoring** — `src/lib/diagnostic.ts` weights by difficulty and counts blank answers as wrong, exactly
+  as the board does. It returns a 0–100 readiness score, a five-band level, per-subject projections
+  (theory marks, deliberately conservative because MCQ accuracy overstates long answers), per-skill
+  accuracy, pace against an expected seconds-per-item, a confidence flag and the specific chapters
+  that cost marks.
+- **The plan** — `buildDiagnosticPlan()` writes 14 days: the missed chapters are repaired first,
+  the strongest subject is kept warm, a timed section lands on day 7 and day 14, flashcards close
+  every day, all inside the student's daily minute budget. One tap writes it to `study_tasks`.
+- **Persistence** — the result is saved as a submitted `exam_attempts` row with a `kind: "diagnostic"`
+  payload, so there is no schema change and no migration. `mocksOnly()` keeps diagnostics out of
+  mock statistics.
+
+## 4a. The home screen is a path
+
+`/dashboard` is built for a 390 px phone first:
+
+- **Journey rail** (`src/lib/journey.ts`, `src/components/journey.tsx`) — one unit per subject, weakest
+  subject first, highest-mark chapters first, three states: done, current (pulsing, 56 px) and next.
+  Nothing is hidden behind a lock; "next" is muted, not forbidden.
+- **Gamification** (`src/lib/gamification.ts`) — XP for answers, minutes, lessons, cards and mocks;
+  six levels; twelve badges, each locked badge showing the distance left; daily goal; streak; an
+  hour-aware coaching line. All of it is derived from real work, never from time in the app.
+- **Diagnostic hook** — with no diagnostic on file, the hero leads with "First move: find your level".
+
+## 4b. Learning model
 
 - **Mastery** per chapter = `0.5 × accuracy + 0.3 × completion + 0.2 × card retention`
 - **Readiness** = weighted mastery across the selected subjects, scaled to a board band
@@ -104,6 +139,8 @@ read-only for browsers — the service role is the only writer. Schema changes l
 - **Next best chapter** = highest `marks × (1 − mastery)` among chapters with prerequisite completion
 - **Planner** distributes the daily minute budget across weak chapters, revision and flashcards
 - **Flashcards** use SM-2 (`Rating 0–3`) with ease, interval and lapse tracking in `localStorage` or Supabase
+- **Diagnostic readiness** is a separate, exam-like measure (weighted MCQ accuracy) and never silently
+  overwrites the mastery-based readiness; the dashboard shows both
 
 ## 5. Running locally
 

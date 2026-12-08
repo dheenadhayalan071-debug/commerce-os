@@ -196,6 +196,17 @@ export default function DashboardPage() {
                 : "Your day is clear. The highest-leverage move is one focused block on your weakest high-weightage chapter."}
             </p>
 
+            {!diagnostic && (
+              <Link
+                href="/diagnostic"
+                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300/40 bg-amber-300/15 px-3.5 py-2 text-[12px] font-semibold text-amber-50 transition hover:bg-amber-300/25"
+              >
+                <Target className="h-3.5 w-3.5" />
+                First move: find your level (20 min)
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
+
             {nextBest && (
               <div className="mt-5 rounded-2xl border border-white/15 bg-white/[0.07] p-4 backdrop-blur-sm">
                 <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-amber-200/90">
