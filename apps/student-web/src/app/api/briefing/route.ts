@@ -8,7 +8,7 @@ export const maxDuration = 45;
 export async function POST(req: NextRequest) {
   if (req.method !== "POST") return methodNotAllowed();
 
-  const limit = rateLimit(req, "briefing", 20, 60_000);
+  const limit = await rateLimit(req, "briefing", 20, 60_000);
   if (!limit.ok) return tooMany(limit.retryAfter);
 
   const parsed = await readJson(req, 12_000);

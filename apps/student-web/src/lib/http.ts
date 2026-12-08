@@ -1,23 +1,30 @@
 /**
  * Small, dependency-free helpers for API routes:
- * request validation, bounded input, and per-instance rate limiting.
+ * request validation, bounded input, and rate limiting.
  *
- * Rate limiting is in-memory, so it is per serverless instance. It stops a single
- * client from hammering one warm function; it is not a global quota. For a global
- * quota, put Vercel WAF / Upstash in front of these routes.
+ * Rate limiting has two backends:
+ *  - Upstash Redis REST (shared across every serverless instance) when
+ *    `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` are set;
+ *  - otherwise an in-memory fixed window, which is per instance and exists so the
+ *    app and its test suite work with zero configuration.
+ * A shared store failing at runtime degrades to the in-memory window rather than
+ * erroring the request — a rate limiter must never be the reason a student is
+ * locked out.
  */
 
 const BUCKETS = new Map<string, { count: number; resetAt: number }>();
 const MAX_BUCKETS = 5000;
+const UPSTASH_TIMEOUT_MS = 1500;
 
 export interface RateLimitResult {
   ok: boolean;
   retryAfter: number;
   remaining: number;
+  /** Which backend answered — useful in logs and in /api/health. */
+  store: "redis" | "memory";
 }
 
-export function rateLimit(req: Request, bucket: string, limit: number, windowMs: number): RateLimitResult {
-  const key = `${bucket}:${clientKey(req)}`;
+function memoryLimit(key: string, limit: number, windowMs: number): RateLimitResult {
   const now = Date.now();
   const entry = BUCKETS.get(key);
 
@@ -27,14 +34,61 @@ export function rateLimit(req: Request, bucket: string, limit: number, windowMs:
       for (const [k, v] of BUCKETS) if (v.resetAt <= now) BUCKETS.delete(k);
     }
     BUCKETS.set(key, { count: 1, resetAt: now + windowMs });
-    return { ok: true, retryAfter: 0, remaining: limit - 1 };
+    return { ok: true, retryAfter: 0, remaining: limit - 1, store: "memory" };
   }
 
   entry.count += 1;
   if (entry.count > limit) {
-    return { ok: false, retryAfter: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)), remaining: 0 };
+    return { ok: false, retryAfter: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)), remaining: 0, store: "memory" };
   }
-  return { ok: true, retryAfter: 0, remaining: limit - entry.count };
+  return { ok: true, retryAfter: 0, remaining: limit - entry.count, store: "memory" };
+}
+
+export function sharedRateLimitConfigured() {
+  return Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+}
+
+/**
+ * INCR + PEXPIRE NX + PTTL in one round trip. PEXPIRE NX only sets a TTL when the
+ * key has none, so the window never slides under a client that keeps requesting.
+ */
+async function redisLimit(key: string, limit: number, windowMs: number): Promise<RateLimitResult | null> {
+  const base = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!base || !token) return null;
+
+  const redisKey = `rl:${key}`;
+  try {
+    const res = await fetch(`${base.replace(/\/$/, "")}/pipeline`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify([
+        ["INCR", redisKey],
+        ["PEXPIRE", redisKey, String(windowMs), "NX"],
+        ["PTTL", redisKey],
+      ]),
+      signal: AbortSignal.timeout(UPSTASH_TIMEOUT_MS),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { result?: number | string; error?: string }[];
+    const count = Number(data?.[0]?.result);
+    const ttl = Number(data?.[2]?.result);
+    if (!Number.isFinite(count)) return null;
+    const retryAfter = count > limit ? Math.max(1, Math.ceil((Number.isFinite(ttl) && ttl > 0 ? ttl : windowMs) / 1000)) : 0;
+    return { ok: count <= limit, retryAfter, remaining: Math.max(0, limit - count), store: "redis" };
+  } catch {
+    return null;
+  }
+}
+
+export async function rateLimit(req: Request, bucket: string, limit: number, windowMs: number): Promise<RateLimitResult> {
+  const key = `${bucket}:${clientKey(req)}`;
+  if (sharedRateLimitConfigured()) {
+    const shared = await redisLimit(key, limit, windowMs);
+    if (shared) return shared;
+  }
+  return memoryLimit(key, limit, windowMs);
 }
 
 /** Best-effort client identity. Vercel sets x-forwarded-for; proxy headers are trimmed. */

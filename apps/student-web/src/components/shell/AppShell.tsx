@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Clock,
   Flame,
+  Gauge,
   LayoutDashboard,
   LibraryBig,
   LineChart,
@@ -35,6 +36,7 @@ import { Avatar } from "@/components/ui";
 
 export const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/diagnostic", label: "Readiness check", icon: Gauge },
   { href: "/roadmap", label: "Roadmap", icon: MapIcon },
   { href: "/learn", label: "Learn", icon: BookOpen },
   { href: "/practice", label: "Practice", icon: Brain },
@@ -123,14 +125,14 @@ function FocusTimer() {
       <button
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition",
+          "flex min-h-10 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition",
           running ? "border-brand/30 bg-brand-soft text-brand" : "border-line bg-surface text-ink-soft hover:border-ink/20"
         )}
-        aria-label="Focus timer"
       >
-        <Clock className={cn("h-3.5 w-3.5", running && "animate-pulse")} />
+        <span className="sr-only">Focus timer</span>
+        <Clock className={cn("h-3.5 w-3.5", running && "animate-pulse")} aria-hidden="true" />
         <span className="font-mono">{formatClock(left)}</span>
-        {running ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+        {running ? <Pause className="h-3 w-3" aria-hidden="true" /> : <Play className="h-3 w-3" aria-hidden="true" />}
       </button>
 
       {open && (
@@ -166,8 +168,12 @@ function FocusTimer() {
               {running ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
               {running ? "Pause" : "Start"}
             </button>
-            <button onClick={() => changePreset(preset)} className="btn-secondary !px-2.5 !py-2" aria-label="Reset">
-              <RotateCcw className="h-3.5 w-3.5" />
+            <button
+              onClick={() => changePreset(preset)}
+              className="btn-secondary !px-2.5 !py-2"
+              aria-label={`Reset timer to ${preset}`}
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
           <button onClick={saveElapsed} className="mt-2 w-full rounded-lg border border-line py-1.5 text-[11px] font-semibold text-ink-soft hover:bg-paper">
@@ -192,7 +198,12 @@ function UserMenu() {
   }, []);
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-1 rounded-full p-0.5 hover:bg-paper-deep" aria-label="Account">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="flex min-h-10 min-w-10 items-center justify-center rounded-full p-0.5 hover:bg-paper-deep"
+        aria-expanded={open}
+      >
+        <span className="sr-only">Account menu</span>
         <Avatar name={profile?.full_name ?? "Student"} size={30} />
       </button>
       {open && (
@@ -369,14 +380,14 @@ function MobileNav({ onMore }: { onMore: () => void }) {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={cn("flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold transition", active ? "text-brand" : "text-muted")}
+            className={cn("flex min-h-11 flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-semibold transition", active ? "text-brand" : "text-muted")}
           >
             <Icon className={cn("h-[18px] w-[18px]", active && "stroke-[2.3]")} />
             {item.label}
           </Link>
         );
       })}
-      <button onClick={onMore} className="flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold text-muted">
+      <button onClick={onMore} className="flex min-h-11 flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-semibold text-muted">
         <Menu className="h-[18px] w-[18px]" />
         More
       </button>
@@ -508,9 +519,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <button
               onClick={() => setPaletteOpen(true)}
               className="hidden items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-muted hover:text-ink sm:flex"
-              aria-label="Search"
             >
-              <Search className="h-3.5 w-3.5" />
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="sr-only">Search</span>
               <kbd className="hidden text-[10px] lg:inline">⌘K</kbd>
             </button>
             <UserMenu />
@@ -532,7 +543,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {preview && (
           <div className="flex flex-wrap items-center justify-center gap-2 border-t border-ochre/20 bg-ochre-soft px-3 py-1.5 text-[11px] font-medium text-ochre">
             <span className="font-semibold">Preview mode</span> — sample workspace saved to this browser only.
-            <button onClick={exitPreview} className="underline underline-offset-2 hover:text-ink">
+            <button onClick={exitPreview} className="inline-flex min-h-6 items-center underline underline-offset-2 hover:text-ink">
               Sign in to sync
             </button>
           </div>

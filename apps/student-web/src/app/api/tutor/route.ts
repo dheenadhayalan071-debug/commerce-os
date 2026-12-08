@@ -40,7 +40,7 @@ The AI provider is not configured on this deployment yet, so here is the exam-fi
 export async function POST(req: NextRequest) {
   if (req.method !== "POST") return methodNotAllowed();
 
-  const limit = rateLimit(req, "tutor", 30, 60_000);
+  const limit = await rateLimit(req, "tutor", 30, 60_000);
   if (!limit.ok) return tooMany(limit.retryAfter);
 
   const parsed = await readJson(req, 24_000);

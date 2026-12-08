@@ -7,7 +7,7 @@ import { useStudent } from "@/lib/store";
 import { SUBJECTS, SUBJECT_BY_CODE } from "@/content/subjects";
 import { CHAPTERS } from "@/content/chapters";
 import { Donut, Heatmap } from "@/components/charts";
-import { Badge, Card, Modal, Progress, SectionHeader } from "@/components/ui";
+import { Badge, Card, Modal, Progress } from "@/components/ui";
 import { addDays, cn, formatMinutes, lastNDaysSafe, shortDate, todayKey, weekday } from "@/lib/utils";
 
 export default function PlannerPage() {
@@ -91,7 +91,7 @@ export default function PlannerPage() {
                 active ? "border-brand bg-brand text-paper shadow-sm" : "border-line bg-surface hover:border-brand/30"
               )}
             >
-              <p className={cn("text-[10px] font-semibold uppercase tracking-wider", active ? "text-paper/70" : "text-muted")}>
+              <p className={cn("text-[10px] font-semibold uppercase tracking-wider", active ? "text-paper/85" : "text-muted")}>
                 {d === todayKey() ? "Today" : weekday(d)}
               </p>
               <p className={cn("font-display text-lg font-semibold leading-tight", active ? "text-paper" : "text-ink")}>{shortDate(d)}</p>

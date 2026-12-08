@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ClipboardList,
-  Clock,
   Flag,
   Gauge,
   History,
@@ -17,11 +16,12 @@ import {
   Trophy,
 } from "lucide-react";
 import { useStudent } from "@/lib/store";
+import { mocksOnly } from "@/lib/diagnostic";
 import { QUESTIONS } from "@/content/questions";
 import { CHAPTERS_BY_ID } from "@/content/chapters";
 import { SUBJECTS, SUBJECT_BY_CODE } from "@/content/subjects";
 import type { Question } from "@/content/types";
-import { Badge, Card, Progress, SectionHeader, Segmented } from "@/components/ui";
+import { Badge, Card, Progress, SectionHeader } from "@/components/ui";
 import { cn, formatClock, formatMinutes, shortDate } from "@/lib/utils";
 
 type Paper = { title: string; subtitle: string; questions: Question[]; minutes: number; scope: string };
@@ -29,7 +29,8 @@ type Paper = { title: string; subtitle: string; questions: Question[]; minutes: 
 const MCQ = QUESTIONS.filter((q) => q.type === "mcq");
 
 export default function TestsPage() {
-  const { exams, saveExam, subjects, stats, toast } = useStudent();
+  const { exams: allExams, saveExam, subjects, stats, toast } = useStudent();
+  const exams = useMemo(() => mocksOnly(allExams), [allExams]);
   const [subject, setSubject] = useState(subjects[0] ?? "ACC");
   const [chapter, setChapter] = useState("");
   const [paper, setPaper] = useState<Paper | null>(null);
@@ -153,13 +154,13 @@ export default function TestsPage() {
         <Card className="p-4">
           <p className="eyebrow">Configure</p>
           <label className="label mt-3">Subject</label>
-          <select value={subject} onChange={(e) => setSubject(e.target.value)} className="input !py-2 text-[12.5px]">
+          <select aria-label="Filter papers by subject" value={subject} onChange={(e) => setSubject(e.target.value)} className="input !py-2 text-[12.5px]">
             {SUBJECTS.map((s) => (
               <option key={s.code} value={s.code}>{s.name}</option>
             ))}
           </select>
           <label className="label mt-3">Chapter</label>
-          <select value={chapter} onChange={(e) => setChapter(e.target.value)} className="input !py-2 text-[12.5px]">
+          <select aria-label="Filter papers by chapter" value={chapter} onChange={(e) => setChapter(e.target.value)} className="input !py-2 text-[12.5px]">
             {Object.values(CHAPTERS_BY_ID)
               .filter((c) => c.subject === subject)
               .map((c) => (

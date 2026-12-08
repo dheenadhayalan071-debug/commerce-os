@@ -52,7 +52,6 @@ export default function ChapterPage() {
     toggleLessonComplete,
     toggleBookmark,
     markOpened,
-    dueCards,
     cards,
   } = useStudent();
   const [tab, setTab] = useState<Tab>("lesson");

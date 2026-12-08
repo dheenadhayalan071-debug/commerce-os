@@ -84,8 +84,6 @@ export default function RoadmapPage() {
     stats,
     dueCards,
     streak,
-    minutesToday,
-    completeTask,
     toggleTask,
     syncRoadmap,
     toast,
@@ -419,7 +417,9 @@ export default function RoadmapPage() {
                 <div className="relative flex flex-col items-center" style={{ transform: `translateX(${offset}px)` }}>
                   <button
                     onClick={() => setSelected(day)}
-                    aria-label={`${weekday(day.date)} ${shortDate(day.date)} — ${state}`}
+                    aria-label={`${weekday(day.date)} ${shortDate(day.date)} — ${state}${
+                      total > 1 ? `, ${done}/${total} done` : ""
+                    }`}
                     className={cn(
                       "relative flex h-14 w-14 items-center justify-center rounded-full border-[3px] transition-all duration-200 hover:scale-105 active:scale-95",
                       state === "done" && "border-brand bg-brand text-paper shadow-[0_6px_18px_-8px_rgba(11,93,70,0.9)]",

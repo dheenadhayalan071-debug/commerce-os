@@ -24,6 +24,11 @@ import { useStudent } from "@/lib/store";
 import { SUBJECT_BY_CODE } from "@/content/subjects";
 import { lessonFor } from "@/content/lessons";
 import { nextBestChapter, predictedBand, weakChapters, overallCoverage } from "@/lib/analytics";
+import { latestDiagnostic, mocksOnly } from "@/lib/diagnostic";
+import { buildJourney, journeyProgress } from "@/lib/journey";
+import { computeBadges, computeXp, coachingLine, levelState } from "@/lib/gamification";
+import { JourneyPath } from "@/components/journey";
+import { BadgeShelf, DailyGoal, DiagnosticPrompt, XpBar } from "@/components/gamification";
 import { BarChart, CHART_COLORS, SubjectBars } from "@/components/charts";
 import { Badge, Card, Progress, Ring, SectionHeader, Skeleton, Stat } from "@/components/ui";
 
@@ -52,6 +57,8 @@ export default function DashboardPage() {
     exams,
     notes,
     lessonState,
+    sessions,
+    cards,
   } = useStudent();
 
   const [briefing, setBriefing] = useState<string | null>(null);
@@ -70,6 +77,57 @@ export default function DashboardPage() {
   const selectedSubjects = perSubject.filter((p) => subjects.includes(p.code));
 
   const chartData = weekly.map((d) => ({ label: shortDate(d.date), value: d.minutes }));
+
+  const mocks = useMemo(() => mocksOnly(exams), [exams]);
+  const diagnostic = useMemo(() => latestDiagnostic(exams), [exams]);
+
+  const xp = useMemo(
+    () =>
+      computeXp({
+        attempts,
+        sessions,
+        completedLessons: Object.values(lessonState).filter((l) => l.completed).length,
+        reviewedCards: Object.values(cards).filter((c) => c.reps > 0).length,
+        exams: mocks.length,
+      }),
+    [attempts, sessions, lessonState, cards, mocks.length]
+  );
+  const level = useMemo(() => levelState(xp), [xp]);
+
+  const activeDays = useMemo(() => {
+    const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
+    const days = new Set<string>();
+    for (const row of [...sessions, ...attempts]) {
+      if (new Date(row.created_at).getTime() >= cutoff) days.add(row.created_at.slice(0, 10));
+    }
+    return days.size;
+  }, [sessions, attempts]);
+
+  const badges = useMemo(
+    () =>
+      computeBadges({
+        attempts: attempts.length,
+        correct: attempts.filter((a) => a.is_correct).length,
+        streak,
+        coveragePct: coverage.pct,
+        diagnosticTaken: Boolean(diagnostic),
+        exams: mocks.length,
+        activeDays,
+        minutes: sessions.reduce((sum, s) => sum + Number(s.duration_minutes || 0), 0),
+      }),
+    [attempts, streak, coverage.pct, diagnostic, mocks.length, activeDays, sessions]
+  );
+
+  const needsSetup = Boolean(profile && !profile.onboarding_completed);
+  const units = useMemo(() => buildJourney(stats, subjects, { perUnit: 4, maxUnits: 3 }), [stats, subjects]);
+  const path = useMemo(() => journeyProgress(units), [units]);
+  const coachLine = coachingLine({
+    hour: new Date().getHours(),
+    streak,
+    minutesToday,
+    target: profile?.daily_study_minutes ?? 180,
+    hasPlan: tasks.length > 0,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -138,6 +196,17 @@ export default function DashboardPage() {
                 ? `${pendingToday.length} blocks left in today's plan. Start with the one that moves your readiness the most.`
                 : "Your day is clear. The highest-leverage move is one focused block on your weakest high-weightage chapter."}
             </p>
+
+            {(!diagnostic || needsSetup) && (
+              <Link
+                href={needsSetup ? "/onboarding" : "/diagnostic"}
+                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300/40 bg-amber-300/15 px-3.5 py-2 text-[12px] font-semibold text-amber-50 transition hover:bg-amber-300/25"
+              >
+                <Target className="h-3.5 w-3.5" />
+                {needsSetup ? "First move: set up your plan (2 min)" : "First move: find your level (20 min)"}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
 
             {nextBest && (
               <div className="mt-5 rounded-2xl border border-white/15 bg-white/[0.07] p-4 backdrop-blur-sm">
@@ -210,11 +279,74 @@ export default function DashboardPage() {
               {predicted ? `${predicted.band} / ${predicted.max}` : "Not enough evidence yet"}
             </p>
             <p className="mt-0.5 text-[10.5px] text-muted">
-              {readinessScore < 25 ? "Take a diagnostic to calibrate your baseline." : "Recalculated after every practice set."}
+              {readinessScore < 25 ? (
+                <Link href="/diagnostic" className="inline-flex min-h-6 items-center font-semibold text-brand hover:underline">
+                  Take the readiness check to calibrate this
+                </Link>
+              ) : (
+                "Recalculated after every practice set."
+              )}
             </p>
           </div>
         </Card>
       </div>
+
+      {/* ------------------------------ momentum row ------------------------------ */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <DailyGoal minutesToday={minutesToday} target={profile?.daily_study_minutes ?? 180} streak={streak} daysLeft={daysLeft} />
+        <Card className="p-4">
+          <p className="eyebrow">Momentum</p>
+          <div className="mt-2">
+            <XpBar level={level} />
+          </div>
+          <div className="mt-3">
+            <BadgeShelf badges={badges} limit={3} />
+          </div>
+        </Card>
+        {diagnostic ? (
+          <Card className="p-4">
+            <p className="eyebrow">Readiness check</p>
+            <div className="mt-1 flex items-baseline gap-2">
+              <p className="font-display text-3xl font-semibold leading-none text-ink">{diagnostic.score}%</p>
+              <Badge tone={diagnostic.score >= 78 ? "brand" : diagnostic.score >= 60 ? "ochre" : "rose"}>{diagnostic.level.name}</Badge>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+              Taken {shortDate(diagnostic.takenAt.slice(0, 10))} · {diagnostic.correct}/{diagnostic.itemCount} correct · band{" "}
+              {diagnostic.band.low}–{diagnostic.band.high}%
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Link href="/diagnostic" className="inline-flex min-h-6 items-center text-[11.5px] font-semibold text-brand hover:underline">
+                See the full report
+              </Link>
+              <Link href="/planner" className="inline-flex min-h-6 items-center text-[11.5px] font-semibold text-ink-soft hover:underline">
+                Rebuild the plan
+              </Link>
+            </div>
+          </Card>
+        ) : (
+          <DiagnosticPrompt compact />
+        )}
+      </div>
+
+      {/* -------------------------------- the path -------------------------------- */}
+      <section aria-label="Your learning path">
+        <SectionHeader
+          eyebrow="Your path"
+          title="One stop at a time"
+          subtitle={coachLine}
+          action={
+            <Link href="/roadmap" className="btn-secondary !px-3 !py-2 text-[11.5px]">
+              <Route className="h-3.5 w-3.5" /> Full roadmap
+            </Link>
+          }
+        />
+        <div className="mt-3">
+          <JourneyPath units={units} />
+        </div>
+        <p className="mt-2 text-[11px] text-muted">
+          {path.done} of {path.total} chapters in your subject set · {path.pct}% complete
+        </p>
+      </section>
 
       {/* ------------------------------- stat tiles ------------------------------- */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -307,7 +439,7 @@ export default function DashboardPage() {
               <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-brand">
                 <Sparkles className="h-3.5 w-3.5" /> Daily briefing
               </p>
-              <span className="text-[10px] font-medium text-brand/70">AI</span>
+              <span className="text-[10px] font-medium text-brand">AI</span>
             </div>
             {briefingBusy ? (
               <div className="mt-3 space-y-2">
@@ -322,7 +454,7 @@ export default function DashboardPage() {
                 Add a `GROQ_API_KEY` to unlock the live academic-director briefing. Your plan and analytics still work offline.
               </p>
             )}
-            <Link href="/tutor" className="mt-3 inline-flex items-center gap-1 text-[11.5px] font-semibold text-brand hover:underline">
+            <Link href="/tutor" className="mt-3 inline-flex min-h-6 items-center gap-1 text-[11.5px] font-semibold text-brand hover:underline">
               Open AI tutor <ArrowUpRight className="h-3 w-3" />
             </Link>
           </Card>
@@ -422,7 +554,7 @@ export default function DashboardPage() {
               <p className="eyebrow">Diagnostics</p>
               <h3 className="mt-1 font-display text-lg font-semibold text-ink">Where marks leak</h3>
             </div>
-            <Link href="/analytics" className="text-[11px] font-semibold text-brand hover:underline">
+            <Link href="/analytics" className="inline-flex min-h-6 items-center text-[11px] font-semibold text-brand hover:underline">
               Full report
             </Link>
           </div>

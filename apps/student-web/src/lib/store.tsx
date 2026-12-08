@@ -149,6 +149,17 @@ interface Ctx {
 const StudentContext = createContext<Ctx | null>(null);
 
 const PREVIEW_KEY = "artha.preview";
+/**
+ * Mirror of the preview flag as a cookie. Kept because a server-side gate (or any future
+ * edge function) reads it; the shell's own gate is client-side — see `(app)/layout.tsx`
+ * for why an Edge middleware cannot ship through Vercel services.
+ */
+const PREVIEW_COOKIE = "artha_preview";
+
+function setPreviewCookie(on: boolean) {
+  if (typeof document === "undefined") return;
+  document.cookie = `${PREVIEW_COOKIE}=${on ? "1" : ""}; path=/; max-age=${on ? 60 * 60 * 24 * 7 : 0}; samesite=lax`;
+}
 const DEFAULT_SUBJECTS = ["ACC", "BST", "ECO", "ENG", "APMAT", "PED"];
 const localKey = (userId: string, table: string) => `artha.local.${userId}.${table}`;
 
@@ -180,7 +191,8 @@ export function defaultProfile(id: string): Profile {
     exam_date: "2027-02-16",
     daily_study_minutes: 180,
     selected_subject_codes: DEFAULT_SUBJECTS,
-    onboarding_completed: true,
+    // A fresh browser has not walked the set-up journey yet — the diagnostic redirects there.
+    onboarding_completed: false,
   };
 }
 
@@ -269,7 +281,8 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
         exam_date: "2027-02-16",
         daily_study_minutes: 180,
         selected_subject_codes: DEFAULT_SUBJECTS,
-        onboarding_completed: true,
+        // A brand-new sign-up walks the set-up journey before the diagnostic.
+        onboarding_completed: false,
       };
       const { data } = await supabase.from("student_profiles").upsert(seed, { onConflict: "id" }).select().single();
       prof = (data as Profile) ?? ({ ...seed, selected_subject_codes: DEFAULT_SUBJECTS } as Profile);
@@ -320,7 +333,10 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
   const bootstrap = useCallback(
     async (s: Session | null) => {
       // A real session always wins over preview mode.
-      if (s?.user && typeof window !== "undefined") window.localStorage.removeItem(PREVIEW_KEY);
+      if (s?.user && typeof window !== "undefined") {
+        window.localStorage.removeItem(PREVIEW_KEY);
+        setPreviewCookie(false);
+      }
       const isPreview = typeof window !== "undefined" && window.localStorage.getItem(PREVIEW_KEY) === "1";
       // getSession() and onAuthStateChange both fire on mount; load once per identity.
       const identity = isPreview ? "preview" : s?.user ? `user:${s.user.id}` : "anon";
@@ -369,6 +385,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (typeof window !== "undefined") window.localStorage.removeItem(PREVIEW_KEY);
+    setPreviewCookie(false);
     await supabase.auth.signOut();
     setPreview(false);
     setSession(null);
@@ -386,6 +403,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
 
   const enterPreview = useCallback(() => {
     window.localStorage.setItem(PREVIEW_KEY, "1");
+    setPreviewCookie(true);
     setPreview(true);
     setSession(null);
     loadLocal("preview");
@@ -394,6 +412,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
 
   const exitPreview = useCallback(() => {
     window.localStorage.removeItem(PREVIEW_KEY);
+    setPreviewCookie(false);
     setPreview(false);
     setProfile(null);
     setStatus("anon");

@@ -253,6 +253,10 @@ export default function LandingPage() {
                 >
                   Just looking? Preview the workspace first
                 </button>
+                <p className="mt-2 text-center text-[10.5px] leading-relaxed text-muted">
+                  Inside: a <span className="font-semibold text-ink-soft">20-minute readiness check</span> across every
+                  subject — it writes your next two weeks.
+                </p>
               </div>
             </div>
 
