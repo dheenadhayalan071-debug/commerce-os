@@ -251,6 +251,12 @@ export default function DiagnosticPage() {
               <span className="rounded-full bg-white/10 px-2.5 py-1">{preview.sections} sections</span>
               <span className="rounded-full bg-white/10 px-2.5 py-1">No negative marking</span>
             </div>
+            <button
+              onClick={start}
+              className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-paper px-5 text-[14px] font-bold text-brand transition hover:bg-white active:scale-[0.99] sm:w-auto"
+            >
+              Start the readiness check <ArrowRight className="h-4 w-4" />
+            </button>
           </div>
         </Card>
 
@@ -305,12 +311,6 @@ export default function DiagnosticPage() {
         </Card>
 
         <div className="flex flex-col gap-2">
-          <button
-            onClick={start}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 text-[14px] font-bold text-paper shadow-float transition hover:bg-brand-600 active:scale-[0.99]"
-          >
-            Start the readiness check <ArrowRight className="h-4 w-4" />
-          </button>
           {stored && (
             <button
               onClick={() => {
@@ -667,7 +667,11 @@ export default function DiagnosticPage() {
             </ul>
           )}
 
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <p className="mt-3 text-[10.5px] leading-relaxed text-muted">
+            This replaces pending blocks from today onward. Completed work and your history stay untouched.
+          </p>
+
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <button
               onClick={writePlan}
               disabled={saving || planWritten}

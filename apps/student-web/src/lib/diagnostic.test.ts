@@ -162,3 +162,18 @@ describe("plan", () => {
     expect(a).toBe(b);
   });
 });
+
+describe("diagnostic persistence helpers", () => {
+  it("recognises diagnostic runs and keeps them out of mock statistics", async () => {
+    const { isDiagnosticExam, latestDiagnostic, mocksOnly, DIAGNOSTIC_TITLE } = await import("./diagnostic");
+    const exams = [
+      { title: DIAGNOSTIC_TITLE, results: { result: { version: 1, score: 61 } } },
+      { title: "Half-yearly mock", results: { result: { version: 1, score: 80 } } },
+    ];
+    expect(isDiagnosticExam(exams[0])).toBe(true);
+    expect(isDiagnosticExam(exams[1])).toBe(false);
+    expect(mocksOnly(exams)).toHaveLength(1);
+    expect(latestDiagnostic(exams)?.score).toBe(61);
+    expect(latestDiagnostic([exams[1]])).toBeNull();
+  });
+});
