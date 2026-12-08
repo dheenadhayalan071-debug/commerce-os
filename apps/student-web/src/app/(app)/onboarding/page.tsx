@@ -177,9 +177,9 @@ export default function OnboardingPage() {
   const ready = codes.length > 0;
 
   return (
-    <div className="relative -mx-4 -mt-2 pb-24 sm:-mx-6">
+    <div className="relative -mx-3 -mt-2 pb-24 sm:-mx-6">
       {/* stage rail */}
-      <div className="sticky top-[4.25rem] z-30 mx-4 mb-2 rounded-2xl border border-line bg-paper/90 px-3 py-2 backdrop-blur-md sm:mx-6">
+      <div className="sticky top-[4.25rem] z-30 mx-3 mb-2 sm:mx-6 rounded-2xl border border-line bg-paper/90 px-3 py-2 backdrop-blur-md sm:mx-6">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-muted">Set-up</p>
           <ol className="flex items-center gap-1.5" aria-label="Onboarding steps">
