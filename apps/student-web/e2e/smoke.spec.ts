@@ -122,7 +122,7 @@ test.describe("set-up journey", () => {
 
     // Pick one more subject and watch the paper size change with it (the default six are
     // ACC, BST, ECO, ENG, APMAT and PED, so Mathematics is a genuine addition).
-    const maths = page.getByRole("button", { name: /^mathematics\b/i });
+    const maths = page.getByRole("button", { name: /^maths\b/i });
     await maths.click();
     await expect(maths).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText(/7 subjects ·/).first()).toBeVisible();
