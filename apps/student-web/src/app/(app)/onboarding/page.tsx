@@ -28,8 +28,9 @@ import { cn, daysBetween, shortDate, todayKey } from "@/lib/utils";
  * as you reach it. The only inputs are the three that change the plan — which subjects, how many
  * minutes a day, which date. Everything else on screen is a consequence, computed.
  *
- * Motion is transform/opacity only, driven by a rAF loop, and switched off entirely under
- * `prefers-reduced-motion`. No new dependency, no canvas, no 3D library.
+ * Motion is transform-only, driven by a rAF loop, and switched off entirely under
+ * `prefers-reduced-motion`. No new dependency, no canvas, no 3D library — and no opacity
+ * animation, because fading text is what silently fails a contrast audit.
  */
 
 const STEPS = ["Opening", "Subjects", "Runway", "Launch"] as const;
@@ -71,10 +72,7 @@ export default function OnboardingPage() {
   useEffect(() => {
     if (reduced) {
       cardRefs.current.forEach((card) => {
-        if (card) {
-          card.style.transform = "";
-          card.style.opacity = "";
-        }
+        if (card) card.style.transform = "";
       });
       return;
     }
@@ -92,12 +90,11 @@ export default function OnboardingPage() {
         const tilt = i % 2 === 0 ? 1 : -1;
         card.style.transform = [
           "perspective(1400px)",
-          `rotateX(${(depth * -7).toFixed(2)}deg)`,
-          `rotateY(${(depth * tilt * 4).toFixed(2)}deg)`,
+          `rotateX(${(depth * -9).toFixed(2)}deg)`,
+          `rotateY(${(depth * tilt * 5).toFixed(2)}deg)`,
           `translateZ(${(-Math.abs(depth) * 46).toFixed(1)}px)`,
           `scale(${(1 - Math.abs(depth) * 0.035).toFixed(3)})`,
         ].join(" ");
-        card.style.opacity = String(Math.max(0.45, 1 - Math.abs(depth) * 0.75));
       });
     };
     const onScroll = () => {
