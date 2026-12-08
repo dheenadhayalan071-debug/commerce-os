@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
  * and the desktop project; the assertions are viewport-agnostic.
  */
 
-const ROUTES = ["/dashboard", "/learn", "/practice", "/tests", "/planner", "/roadmap", "/analytics", "/resources", "/settings", "/tutor"];
+const ROUTES = ["/dashboard", "/learn", "/practice", "/tests", "/planner", "/roadmap", "/analytics", "/resources", "/settings", "/tutor", "/diagnostic"];
 
 test.describe("layout", () => {
   test.beforeEach(async ({ page }) => {

@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Clock,
   Flame,
+  Gauge,
   LayoutDashboard,
   LibraryBig,
   LineChart,
@@ -35,6 +36,7 @@ import { Avatar } from "@/components/ui";
 
 export const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/diagnostic", label: "Readiness check", icon: Gauge },
   { href: "/roadmap", label: "Roadmap", icon: MapIcon },
   { href: "/learn", label: "Learn", icon: BookOpen },
   { href: "/practice", label: "Practice", icon: Brain },

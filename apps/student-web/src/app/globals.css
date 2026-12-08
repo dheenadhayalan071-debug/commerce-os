@@ -280,6 +280,15 @@
     transform: translateY(0);
   }
 }
+@keyframes journeyPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(11, 93, 70, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(11, 93, 70, 0);
+  }
+}
 @keyframes shimmer {
   0% {
     background-position: -400px 0;
@@ -291,6 +300,9 @@
 .animate-fade-up {
   animation: fadeUp 0.35s ease-out both;
 }
+.journey-pulse {
+  animation: journeyPulse 2.6s ease-in-out infinite;
+}
 .skeleton {
   background: linear-gradient(90deg, #efe9dc 25%, #f7f3ea 50%, #efe9dc 75%);
   background-size: 800px 100%;
@@ -298,6 +310,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up,
+  .journey-pulse,
   .skeleton {
     animation: none;
   }

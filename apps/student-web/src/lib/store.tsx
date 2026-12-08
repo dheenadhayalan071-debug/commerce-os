@@ -149,7 +149,11 @@ interface Ctx {
 const StudentContext = createContext<Ctx | null>(null);
 
 const PREVIEW_KEY = "artha.preview";
-/** Mirror of the preview flag as a cookie, so `middleware.ts` can let the shell through. */
+/**
+ * Mirror of the preview flag as a cookie. Kept because a server-side gate (or any future
+ * edge function) reads it; the shell's own gate is client-side — see `(app)/layout.tsx`
+ * for why an Edge middleware cannot ship through Vercel services.
+ */
 const PREVIEW_COOKIE = "artha_preview";
 
 function setPreviewCookie(on: boolean) {

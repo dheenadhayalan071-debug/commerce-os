@@ -21,6 +21,7 @@ const ROUTES = [
   { path: "/analytics", name: "Analytics" },
   { path: "/resources", name: "Resources" },
   { path: "/settings", name: "Settings" },
+  { path: "/diagnostic", name: "Readiness check" },
   { path: "/tutor", name: "Tutor" },
 ];
 

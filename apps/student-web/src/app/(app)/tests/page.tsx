@@ -16,6 +16,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { useStudent } from "@/lib/store";
+import { mocksOnly } from "@/lib/diagnostic";
 import { QUESTIONS } from "@/content/questions";
 import { CHAPTERS_BY_ID } from "@/content/chapters";
 import { SUBJECTS, SUBJECT_BY_CODE } from "@/content/subjects";
@@ -28,7 +29,8 @@ type Paper = { title: string; subtitle: string; questions: Question[]; minutes: 
 const MCQ = QUESTIONS.filter((q) => q.type === "mcq");
 
 export default function TestsPage() {
-  const { exams, saveExam, subjects, stats, toast } = useStudent();
+  const { exams: allExams, saveExam, subjects, stats, toast } = useStudent();
+  const exams = useMemo(() => mocksOnly(allExams), [allExams]);
   const [subject, setSubject] = useState(subjects[0] ?? "ACC");
   const [chapter, setChapter] = useState("");
   const [paper, setPaper] = useState<Paper | null>(null);

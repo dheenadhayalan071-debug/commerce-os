@@ -53,7 +53,7 @@ test.describe("preview workspace", () => {
   });
 
   test("every nav destination renders without an error boundary", async ({ page }) => {
-    const routes = ["/learn", "/practice", "/tests", "/planner", "/roadmap", "/analytics", "/resources", "/settings", "/tutor"];
+    const routes = ["/learn", "/practice", "/tests", "/planner", "/roadmap", "/analytics", "/resources", "/settings", "/tutor", "/diagnostic"];
     for (const route of routes) {
       const response = await page.goto(route);
       expect(response?.status(), route).toBeLessThan(400);
@@ -86,5 +86,28 @@ test.describe("flashcards", () => {
       await good.click();
       await expect(page.getByText(/tap to reveal/i)).toBeVisible();
     }
+  });
+});
+
+test.describe("readiness check", () => {
+  test("starts a paper, accepts an answer and moves on", async ({ page }) => {
+    await page.context().addCookies([{ name: "artha_preview", value: "1", url: "http://127.0.0.1:3100" }]);
+    await page.addInitScript(() => window.localStorage.setItem("artha.preview", "1"));
+
+    await page.goto("/diagnostic");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/level/i);
+    await page.getByRole("button", { name: /start the readiness check/i }).click();
+
+    const progress = page.getByRole("progressbar", { name: /questions answered/i });
+    await expect(progress).toBeVisible();
+    await expect(progress).toHaveAttribute("aria-valuenow", "0");
+
+    const options = page.getByRole("radio");
+    await expect(options).toHaveCount(4);
+    await options.first().click();
+    await expect(page.getByRole("radio", { checked: true })).toHaveCount(1);
+
+    await page.getByRole("button", { name: /next question|finish and see my level/i }).click();
+    await expect(progress).toHaveAttribute("aria-valuenow", "1");
   });
 });

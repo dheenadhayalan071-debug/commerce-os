@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Activity, ArrowRight, Award, BarChart3, Brain, ClipboardList, Target, TrendingDown, TrendingUp } from "lucide-react";
 import { useStudent } from "@/lib/store";
+import { mocksOnly } from "@/lib/diagnostic";
 import { CHAPTERS } from "@/content/chapters";
 import { SUBJECT_BY_CODE } from "@/content/subjects";
 import { predictedBand } from "@/lib/analytics";
@@ -12,7 +13,8 @@ import { Badge, Card, Progress, Ring, SectionHeader, Segmented, Stat } from "@/c
 import { cn, formatMinutes, shortDate } from "@/lib/utils";
 
 export default function AnalyticsPage() {
-  const { stats, perSubject, readinessScore, attempts, exams, trend, subjectTime, sessions, subjects, dueCards } = useStudent();
+  const { stats, perSubject, readinessScore, attempts, exams: allExams, trend, subjectTime, sessions, subjects, dueCards } = useStudent();
+  const exams = useMemo(() => mocksOnly(allExams), [allExams]);
   const [scope, setScope] = useState<string>("all");
 
   const chapters = useMemo(
