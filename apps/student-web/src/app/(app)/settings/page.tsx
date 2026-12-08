@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Download, Globe2, LogOut, Shield, Sparkles, Trash2, UserRound } from "lucide-react";
+import { Check, Download, Globe2, LogOut, Shield, Sparkles, Trash2, UserRound, Wand2 } from "lucide-react";
 import { useStudent } from "@/lib/store";
 import { SUBJECTS } from "@/content/subjects";
 import { Badge, Card, SectionHeader } from "@/components/ui";
@@ -134,7 +135,16 @@ export default function SettingsPage() {
       </Card>
 
       <Card className="p-5">
-        <SectionHeader eyebrow="Curriculum" title="Your subjects" subtitle="Six active subjects keep the planner realistic. Add more if your school requires them." />
+        <SectionHeader
+          eyebrow="Curriculum"
+          title="Your subjects"
+          subtitle="Six active subjects keep the planner realistic. Add more if your school requires them."
+          action={
+            <Link href="/onboarding" className="btn-secondary !px-3 !py-2 text-[11.5px]">
+              <Wand2 className="h-3.5 w-3.5" /> Set-up journey
+            </Link>
+          }
+        />
         <div className="mt-4 flex flex-wrap gap-2">
           {SUBJECTS.map((s) => {
             const on = selected.includes(s.code);

@@ -191,7 +191,8 @@ export function defaultProfile(id: string): Profile {
     exam_date: "2027-02-16",
     daily_study_minutes: 180,
     selected_subject_codes: DEFAULT_SUBJECTS,
-    onboarding_completed: true,
+    // A fresh browser has not walked the set-up journey yet — the diagnostic redirects there.
+    onboarding_completed: false,
   };
 }
 
@@ -280,7 +281,8 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
         exam_date: "2027-02-16",
         daily_study_minutes: 180,
         selected_subject_codes: DEFAULT_SUBJECTS,
-        onboarding_completed: true,
+        // A brand-new sign-up walks the set-up journey before the diagnostic.
+        onboarding_completed: false,
       };
       const { data } = await supabase.from("student_profiles").upsert(seed, { onConflict: "id" }).select().single();
       prof = (data as Profile) ?? ({ ...seed, selected_subject_codes: DEFAULT_SUBJECTS } as Profile);

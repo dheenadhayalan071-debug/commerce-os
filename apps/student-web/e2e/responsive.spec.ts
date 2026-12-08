@@ -1,16 +1,16 @@
 import { expect, test } from "@playwright/test";
+import { seedPreview } from "./preview";
 
 /**
  * Mobile-first checks. Runs under the `mobile-chromium` project (Pixel 7, 412×915)
  * and the desktop project; the assertions are viewport-agnostic.
  */
 
-const ROUTES = ["/dashboard", "/learn", "/practice", "/tests", "/planner", "/roadmap", "/analytics", "/resources", "/settings", "/tutor", "/diagnostic"];
+const ROUTES = ["/dashboard", "/learn", "/practice", "/tests", "/planner", "/roadmap", "/analytics", "/resources", "/settings", "/tutor", "/diagnostic", "/onboarding"];
 
 test.describe("layout", () => {
   test.beforeEach(async ({ page }) => {
-    await page.context().addCookies([{ name: "artha_preview", value: "1", url: "http://127.0.0.1:3100" }]);
-    await page.addInitScript(() => window.localStorage.setItem("artha.preview", "1"));
+    await seedPreview(page);
   });
 
   for (const route of ROUTES) {

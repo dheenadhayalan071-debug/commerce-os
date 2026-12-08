@@ -118,6 +118,7 @@ export default function DashboardPage() {
     [attempts, streak, coverage.pct, diagnostic, mocks.length, activeDays, sessions]
   );
 
+  const needsSetup = Boolean(profile && !profile.onboarding_completed);
   const units = useMemo(() => buildJourney(stats, subjects, { perUnit: 4, maxUnits: 3 }), [stats, subjects]);
   const path = useMemo(() => journeyProgress(units), [units]);
   const coachLine = coachingLine({
@@ -196,13 +197,13 @@ export default function DashboardPage() {
                 : "Your day is clear. The highest-leverage move is one focused block on your weakest high-weightage chapter."}
             </p>
 
-            {!diagnostic && (
+            {(!diagnostic || needsSetup) && (
               <Link
-                href="/diagnostic"
+                href={needsSetup ? "/onboarding" : "/diagnostic"}
                 className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300/40 bg-amber-300/15 px-3.5 py-2 text-[12px] font-semibold text-amber-50 transition hover:bg-amber-300/25"
               >
                 <Target className="h-3.5 w-3.5" />
-                First move: find your level (20 min)
+                {needsSetup ? "First move: set up your plan (2 min)" : "First move: find your level (20 min)"}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             )}

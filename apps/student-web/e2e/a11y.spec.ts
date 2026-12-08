@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { AxeResults } from "axe-core";
 import { expect, test, type Page } from "@playwright/test";
+import { seedPreview } from "./preview";
 
 /**
  * Real-browser accessibility sweep. Every authenticated screen is exercised in
@@ -22,6 +23,7 @@ const ROUTES = [
   { path: "/resources", name: "Resources" },
   { path: "/settings", name: "Settings" },
   { path: "/diagnostic", name: "Readiness check" },
+  { path: "/onboarding", name: "Set-up journey" },
   { path: "/tutor", name: "Tutor" },
 ];
 
@@ -49,8 +51,7 @@ async function settle(page: Page) {
 
 test.describe("accessibility", () => {
   test.beforeEach(async ({ page }) => {
-    await page.context().addCookies([{ name: "artha_preview", value: "1", url: "http://127.0.0.1:3100" }]);
-    await page.addInitScript(() => window.localStorage.setItem("artha.preview", "1"));
+    await seedPreview(page);
   });
 
   test("landing page has no critical or serious violations", async ({ page }) => {

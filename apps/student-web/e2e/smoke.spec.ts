@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { seedPreview } from "./preview";
 
 test.describe("landing", () => {
   test("renders derived curriculum stats and both auth paths", async ({ page }) => {
@@ -28,8 +29,7 @@ test.describe("landing", () => {
 
 test.describe("preview workspace", () => {
   test.beforeEach(async ({ page }) => {
-    await page.context().addCookies([{ name: "artha_preview", value: "1", url: "http://127.0.0.1:3100" }]);
-    await page.addInitScript(() => window.localStorage.setItem("artha.preview", "1"));
+    await seedPreview(page);
   });
 
   test("skip link is reachable from the first tab stops and targets main", async ({ page }) => {
@@ -65,8 +65,7 @@ test.describe("preview workspace", () => {
 
 test.describe("flashcards", () => {
   test("a due card can be revealed and rated", async ({ page }) => {
-    await page.context().addCookies([{ name: "artha_preview", value: "1", url: "http://127.0.0.1:3100" }]);
-    await page.addInitScript(() => window.localStorage.setItem("artha.preview", "1"));
+    await seedPreview(page);
     // Drive the real user path: open practice, switch to the flashcard segment.
     await page.goto("/practice");
     await page.getByRole("button", { name: /^flashcards$/i }).click();
@@ -91,8 +90,7 @@ test.describe("flashcards", () => {
 
 test.describe("readiness check", () => {
   test("starts a paper, accepts an answer and moves on", async ({ page }) => {
-    await page.context().addCookies([{ name: "artha_preview", value: "1", url: "http://127.0.0.1:3100" }]);
-    await page.addInitScript(() => window.localStorage.setItem("artha.preview", "1"));
+    await seedPreview(page);
 
     await page.goto("/diagnostic");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/level/i);
@@ -109,5 +107,33 @@ test.describe("readiness check", () => {
 
     await page.getByRole("button", { name: /next question|finish and see my level/i }).click();
     await expect(progress).toHaveAttribute("aria-valuenow", "1");
+  });
+});
+
+test.describe("set-up journey", () => {
+  test("a new student chooses subjects and lands in a check built from them", async ({ page }) => {
+    await seedPreview(page, { onboarded: false });
+
+    // The diagnostic refuses to guess: an un-onboarded student is sent to the journey first.
+    await page.goto("/diagnostic");
+    await page.waitForURL("**/onboarding", { timeout: 20_000 });
+
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/class xii/i);
+
+    // Pick one more subject and watch the paper size change with it (the default six are
+    // ACC, BST, ECO, ENG, APMAT and PED, so Mathematics is a genuine addition).
+    const maths = page.getByRole("button", { name: /^mathematics\b/i });
+    await maths.click();
+    await expect(maths).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText(/7 subjects ·/).first()).toBeVisible();
+
+    // Step through the runway and the name, then launch the check.
+    await page.getByRole("button", { name: /next: your runway/i }).click();
+    await page.getByRole("button", { name: /next: your name/i }).click();
+    await page.getByRole("button", { name: /start my readiness check/i }).click();
+
+    await page.waitForURL("**/diagnostic", { timeout: 20_000 });
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/level/i);
+    await expect(page.getByText(/change subjects/i)).toBeVisible();
   });
 });

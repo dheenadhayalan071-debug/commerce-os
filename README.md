@@ -96,6 +96,24 @@ read-only for browsers — the service role is the only writer. Schema changes l
 - **Duolingo grammar** — zig-zag path with done/today/missed/upcoming nodes, weekly quests, streak and XP (XP = planned minutes ÷ 2), day checklists with one-tap completion that logs a study session and feeds mastery.
 - **Depth per task** — learn tasks expose the chapter lesson plus a "Teach me this chapter" action that seeds the AI tutor with a Byju's-style structure: real-life example → board definition → three value points → solved example → two common mistakes → self-check.
 
+## 3a. Set-up journey (`/onboarding`) — before the check
+
+A new account does not land on a dashboard; it lands on a scroll.
+
+- **Five scenes, one idea each** — the promise, subjects, the runway (date + daily minutes), the
+  name, the launch. Each scene is a card in perspective that swings flat as it reaches the middle
+  of the viewport (`rotateX/rotateY/translateZ` driven by a rAF loop over scroll position).
+- **No 3D library** — CSS transforms and opacity only, so it costs nothing on a mid-range Android.
+  `prefers-reduced-motion` disables the whole effect and leaves a normal, readable page.
+- **Three real inputs** — subjects (core pre-selected, five optional), exam date, daily minutes,
+  target score. Everything else on screen is a consequence: `src/lib/onboarding.ts` computes the
+  question count, the chapter count for the selection, hours left and how many honest passes over
+  the syllabus those hours buy. It will tell a student their plan cannot fit rather than pretend.
+- **Then the check** — saving marks the profile `onboarding_completed` and pushes to `/diagnostic`,
+  which builds its paper from exactly those subjects. Until it is done, `/diagnostic` redirects here
+  instead of guessing.
+- **Reachable later** — Settings → "Set-up journey", or "Change subjects" on the check's intro.
+
 ## 4. Readiness diagnostic (`/diagnostic`) — the entry point
 
 Everything else in the app is only as good as the student's answer to "where am I right now?".

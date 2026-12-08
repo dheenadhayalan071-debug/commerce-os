@@ -79,6 +79,12 @@ export default function DiagnosticPage() {
   const stored = useMemo(() => latestDiagnostic(exams), [exams]);
   const previewPaper = useMemo(() => buildDiagnosticPaper({ subjects, seed: 7, mode }), [subjects, mode]);
 
+  /* A student who has not set up their subjects is walked through the journey first. */
+  const needsSetup = Boolean(profile && !profile.onboarding_completed && !paper);
+  useEffect(() => {
+    if (needsSetup) router.replace("/onboarding");
+  }, [needsSetup, router]);
+
   /* Return to the last result instead of showing the intro again. */
   useEffect(() => {
     if (phase === "intro" && !paper && !freshStart && stored) {
@@ -223,6 +229,15 @@ export default function DiagnosticPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [phase, breakPending, current, choose, advance, answers]);
 
+  if (needsSetup) {
+    return (
+      <div className="mx-auto max-w-md py-20 text-center">
+        <p className="font-display text-lg text-ink">Setting up your subjects…</p>
+        <p className="mt-1 text-[12px] text-muted">The check is built from what you choose.</p>
+      </div>
+    );
+  }
+
   if (status !== "ready") {
     return <div className="h-72 animate-pulse rounded-2xl bg-paper-deep/60" aria-hidden="true" />;
   }
@@ -304,10 +319,25 @@ export default function DiagnosticPage() {
               ]}
             />
           </div>
-          <p className="mt-3 text-[11.5px] leading-relaxed text-muted">
-            Covers {preview.subjects.map((c) => SUBJECT_BY_CODE[c]?.short ?? c).join(" · ")}.
-            Your result is saved to your account so the dashboard and planner can use it.
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            {preview.subjects.map((c) => (
+              <span key={c} className="rounded-full border border-line bg-paper-deep/70 px-2 py-0.5 text-[10.5px] font-semibold text-ink-soft">
+                {SUBJECT_BY_CODE[c]?.short ?? c}
+              </span>
+            ))}
+            <Link href="/onboarding" className="ml-1 inline-flex min-h-6 items-center text-[10.5px] font-semibold text-brand hover:underline">
+              Change subjects
+            </Link>
+          </div>
+          <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
+            {preview.items.length} questions, one per skill per subject. Your result is saved to your account so the
+            dashboard and planner can use it.
           </p>
+          {preview.subjects.length === 0 && (
+            <p className="mt-2 rounded-lg border border-rose/30 bg-rose-soft/70 px-2.5 py-2 text-[11px] font-semibold text-rose">
+              No subjects selected — choose them first, or the check falls back to all nine.
+            </p>
+          )}
         </Card>
 
         <div className="flex flex-col gap-2">
