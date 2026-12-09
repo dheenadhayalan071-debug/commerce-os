@@ -119,7 +119,7 @@ function NavMenus() {
             <button
               onClick={() => setOpen(isOpen ? null : group.label)}
               aria-expanded={isOpen}
-              aria-haspopup="menu"
+              aria-controls={isOpen ? `menu-${group.label}` : undefined}
               className={cn(
                 "flex min-h-10 items-center gap-1 rounded-lg px-3 py-2 text-[12.5px] font-semibold transition",
                 isActive || isOpen ? "bg-surface text-brand shadow-sm ring-1 ring-line" : "text-ink-soft hover:bg-surface/70 hover:text-ink"
@@ -131,7 +131,7 @@ function NavMenus() {
 
             {isOpen && (
               <div
-                role="menu"
+                id={`menu-${group.label}`}
                 aria-label={group.label}
                 className="absolute left-0 top-11 z-50 w-64 rounded-2xl border border-line bg-surface p-1.5 shadow-float"
               >
@@ -142,7 +142,6 @@ function NavMenus() {
                     <Link
                       key={item.href}
                       href={item.href}
-                      role="menuitem"
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "flex items-start gap-2.5 rounded-xl px-2.5 py-2 transition",

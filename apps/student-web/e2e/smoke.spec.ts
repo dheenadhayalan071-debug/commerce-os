@@ -141,7 +141,7 @@ test.describe("dashboard", () => {
     await expect(study).toHaveAttribute("aria-expanded", "false");
     await study.click();
     await expect(study).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByRole("menu", { name: "Study" }).getByRole("link", { name: /roadmap/i })).toBeVisible();
+    await expect(page.locator("#menu-Study").getByRole("link", { name: /roadmap/i })).toBeVisible();
 
     await page.keyboard.press("Escape");
     await expect(study).toHaveAttribute("aria-expanded", "false");
