@@ -1,6 +1,7 @@
 # Design upgrade plan — motion, surfaces and the cinematic layer
 
-**Status:** draft, awaiting decisions. Nothing in here is implemented yet.
+**Status:** decided and largely shipped — see §8. The decisions recorded by the owner on
+11 Dec 2026: **Motion everywhere**, **both surfaces together**, **cinematic**, **all code ours**.
 **Date:** 11 December 2026
 **Scope:** the marketing page (`/`), the set-up journey (`/onboarding`), and the in-app
 surfaces (`/roadmap`, `/dashboard`, `/diagnostic`, `/practice`).
@@ -135,3 +136,35 @@ bought properly or reimplemented; and only with your sign-off.
 4. Copying: MIT Magic UI verbatim with attribution, or reimplement everything ourselves?
 5. Shaders: any GPU effect at all, or CSS approximations only?
 6. Dock: reinstate a floating quick-action bar, or keep navigation drawer-only?
+
+
+---
+
+## 8. What shipped (11 Dec 2026)
+
+| Decision | Taken | Consequence |
+|---|---|---|
+| Runtime | Motion (`motion/react` 15) in the shared chunk | +45–55 kB on every route that imports the module |
+| Surfaces | Landing **and** app, in one pass | five routes re-budgeted, rest unchanged |
+| Intensity | Cinematic | aurora, pinned scrollytelling, marquee, counting numbers, confetti |
+| Sourcing | Reimplemented from scratch | nothing copied; no attribution burden, no licence risk |
+
+Built in `src/components/motion/index.tsx`: `Aurora`, `Reveal`, `CountUp`, `ScrollProgress`,
+`PinnedSteps`, `Marquee`, `TextRotate`, `Shine`, `SpotlightCard`, `DrawRing`, `Tilt`, `Confetti`.
+
+Wired: `/` (everything above), `/roadmap` and `/diagnostic` (scroll hairline + revealed header),
+`/dashboard` (revealed hero, counting readiness, confetti when the chest opens), `/onboarding`
+(scene-one aurora, clipped to its card).
+
+Not built, deliberately: WebGL shaders, the dock (navigation is drawer-only by the owner's
+earlier decision), and anything from a paid catalogue.
+
+### Found on the way
+
+- The bundle gate's keys never matched route-group names — `"/dashboard/page"` had never applied
+  to `"/(app)/dashboard/page"`, so the dashboard had been running on the default ceiling.
+- The 360 px overflow assertion was reporting elements that the global `overflow-x: clip` makes
+  harmless. It now lifts the guard, measures the document's own `scrollWidth`, and reports the
+  offenders — which is how the onboarding aurora (8 px) was caught.
+- `await animation.finished` in the a11y settle step would never resolve: Aurora, Marquee and Shine
+  loop forever. Replaced with a fixed 750 ms settle.
