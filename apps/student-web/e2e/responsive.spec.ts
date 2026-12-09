@@ -6,7 +6,7 @@ import { seedPreview } from "./preview";
  * and the desktop project; the assertions are viewport-agnostic.
  */
 
-const ROUTES = ["/dashboard", "/learn", "/practice", "/tests", "/planner", "/roadmap", "/analytics", "/resources", "/settings", "/tutor", "/diagnostic", "/onboarding"];
+const ROUTES = ["/", "/dashboard", "/learn", "/practice", "/tests", "/planner", "/roadmap", "/analytics", "/resources", "/settings", "/tutor", "/diagnostic", "/onboarding"];
 
 test.describe("layout", () => {
   test.beforeEach(async ({ page }) => {
@@ -58,7 +58,7 @@ test.describe("layout", () => {
 
   test("a 360 px phone still gets no sideways content", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
-    for (const route of ["/dashboard", "/onboarding", "/roadmap", "/diagnostic"]) {
+    for (const route of ["/", "/dashboard", "/onboarding", "/roadmap", "/diagnostic"]) {
       await page.goto(route);
       await page.waitForLoadState("networkidle").catch(() => {});
       expect(await overflowing(page), `${route} at 360 px`).toEqual([]);
