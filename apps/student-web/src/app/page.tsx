@@ -22,6 +22,7 @@ import { CHAPTERS } from "@/content/chapters";
 import { QUESTIONS } from "@/content/questions";
 import { LESSONS } from "@/content/lessons";
 import { cn } from "@/lib/utils";
+import { ShaderBackdrop } from "@/components/motion/shader";
 import { Aurora, CountUp, Marquee, PinnedSteps, Reveal, Shine, SpotlightCard, TextRotate } from "@/components/motion";
 
 const FEATURES = [
@@ -101,6 +102,7 @@ export default function LandingPage() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-paper">
       <div className="paper-grain pointer-events-none absolute inset-0 opacity-70" />
+      <ShaderBackdrop className="opacity-[0.45]" />
       <Aurora className="opacity-90" />
 
       <header className="relative mx-auto flex max-w-6xl items-center justify-between px-5 py-5">

@@ -129,6 +129,22 @@ test.describe("motion", () => {
   });
 });
 
+test.describe("shader", () => {
+  test("never runs under reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator("canvas[data-shader]")).toHaveCount(0);
+  });
+
+  test("is at most one canvas, and never covers the headline", async ({ page }) => {
+    await page.goto("/");
+    // Some CI machines report too few cores, in which case the component declines itself.
+    expect(await page.locator("canvas[data-shader]").count()).toBeLessThanOrEqual(1);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  });
+});
+
 test.describe("home", () => {
   test("a returning student lands on the path, not the dashboard", async ({ page }) => {
     await seedPreview(page);

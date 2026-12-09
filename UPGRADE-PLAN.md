@@ -156,8 +156,12 @@ Wired: `/` (everything above), `/roadmap` and `/diagnostic` (scroll hairline + r
 `/dashboard` (revealed hero, counting readiness, confetti when the chest opens), `/onboarding`
 (scene-one aurora, clipped to its card).
 
-Not built, deliberately: WebGL shaders, the dock (navigation is drawer-only by the owner's
-earlier decision), and anything from a paid catalogue.
+**Phase 4, added the same day:** `ShaderBackdrop` — a real fragment shader, hand-written in raw
+WebGL (about 2 kB, versus ~150 kB for three.js) behind the landing hero, with self-declining guards
+for reduced motion, reduced data, low core counts and off-screen state.
+
+Still not built, deliberately: the dock (navigation is drawer-only by the owner's earlier
+decision — it would put a floating bar back on every screen), and anything from a paid catalogue.
 
 ### Found on the way
 

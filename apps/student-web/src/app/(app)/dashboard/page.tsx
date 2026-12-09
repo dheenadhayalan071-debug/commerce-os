@@ -38,7 +38,7 @@ import {
 import { JourneyPath } from "@/components/journey";
 import { BadgeGrid, BadgeShelf, DailyGoal, DiagnosticPrompt, LeagueCard, LevelLadder, QuestBoard, RecordList, StreakStrip, XpBar } from "@/components/gamification";
 import { BarChart, CHART_COLORS, SubjectBars } from "@/components/charts";
-import { Confetti, CountUp, Reveal } from "@/components/motion";
+import { Confetti, CountUp, DrawRing, Reveal, Tilt } from "@/components/motion";
 import { Badge, Card, Progress, Ring, SectionHeader, Skeleton, Stat } from "@/components/ui";
 
 import { cn, daysBetween, formatMinutes, greeting, shortDate, todayKey } from "@/lib/utils";
@@ -240,18 +240,20 @@ export default function DashboardPage() {
       {/* ------------------------------- hero row ------------------------------- */}
       <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
         <Reveal y={14} blur={4}>
-        <Card className="relative overflow-hidden border-brand/15 bg-gradient-to-br from-[#0c2a22] via-[#0b3d2f] to-[#0b5d46] p-6 text-paper sm:p-7">
+        <Card className="relative overflow-hidden border-brand/15 bg-gradient-to-br from-[#0c2a22] via-[#0b3d2f] to-[#0b5d46] p-5 text-paper sm:p-7">
           <div className="paper-grain absolute inset-0 opacity-[0.12]" />
           <div className="relative">
             <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-emerald-100/80">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1">
-                <Flame className="h-3 w-3 text-amber-300" /> {streak}-day streak
+                <Flame className="h-3 w-3 text-amber-300" /> {streak > 0 ? `${streak}-day streak` : "Start a streak"}
               </span>
               <span className="rounded-full bg-white/10 px-2.5 py-1">{daysLeft} days to boards</span>
-              <span className="rounded-full bg-white/10 px-2.5 py-1">{formatMinutes(minutesToday)} today</span>
+              <span className="rounded-full bg-white/10 px-2.5 py-1">
+                {minutesToday > 0 ? `${formatMinutes(minutesToday)} today` : "No minutes yet today"}
+              </span>
             </div>
 
-            <h1 className="mt-4 font-display text-[26px] font-semibold leading-tight tracking-tight sm:text-[32px]">
+            <h1 className="mt-3 font-display text-[23px] font-semibold leading-tight tracking-tight sm:mt-4 sm:text-[32px]">
               {greeting()}, {profile?.full_name?.split(" ")[0] ?? "Student"}.
             </h1>
             <p className="mt-1.5 max-w-xl text-[13.5px] leading-relaxed text-emerald-50/80">
@@ -319,7 +321,12 @@ export default function DashboardPage() {
           </div>
 
           <div className="my-4 flex items-center gap-5">
-            <Ring value={readinessScore} size={116} stroke={11} sublabel="readiness" />
+            <DrawRing value={readinessScore} size={116} stroke={11}>
+              <span className="text-center">
+                <span className="block font-display text-2xl font-semibold leading-none text-ink">{readinessScore}</span>
+                <span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.14em] text-muted">readiness</span>
+              </span>
+            </DrawRing>
             <div className="space-y-2.5 text-[12px]">
               <div>
                 <p className="text-muted">Chapters complete</p>
@@ -710,7 +717,8 @@ export default function DashboardPage() {
             const next = subStats.find((st) => !st.completed);
             const band = predictedBand(p.score, p.code);
             return (
-              <Link key={p.code} href={`/learn/${p.code.toLowerCase()}`} className="group card p-4 transition hover:border-brand/30 hover:shadow-float">
+              <Tilt key={p.code} max={4}>
+              <Link href={`/learn/${p.code.toLowerCase()}`} className="group card block p-4 transition hover:border-brand/30 hover:shadow-float">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate font-display text-[16px] font-semibold text-ink">{s.name}</p>
@@ -731,6 +739,7 @@ export default function DashboardPage() {
                   </p>
                 )}
               </Link>
+              </Tilt>
             );
           })}
         </div>
