@@ -6,25 +6,69 @@ import { seedPreview } from "./preview";
  * and the desktop project; the assertions are viewport-agnostic.
  */
 
-const ROUTES = ["/dashboard", "/learn", "/practice", "/tests", "/planner", "/roadmap", "/analytics", "/resources", "/settings", "/tutor", "/diagnostic", "/onboarding"];
+const ROUTES = ["/", "/dashboard", "/learn", "/practice", "/tests", "/planner", "/roadmap", "/analytics", "/resources", "/settings", "/tutor", "/diagnostic", "/onboarding"];
 
 test.describe("layout", () => {
   test.beforeEach(async ({ page }) => {
     await seedPreview(page);
   });
 
+  /**
+   * `overflow-x: clip` on html/body stops a phone panning sideways, which also hides the
+   * document overflow this spec is supposed to catch. So the guard is lifted for the
+   * duration of the measurement: if the page would pan without it, that is the bug.
+   */
+  const overflowOf = (page: import("@playwright/test").Page) =>
+    page.evaluate(() => {
+      const html = document.documentElement;
+      const body = document.body;
+      const prevHtml = html.style.overflowX;
+      const prevBody = body.style.overflowX;
+      html.style.overflowX = "visible";
+      body.style.overflowX = "visible";
+
+      const width = window.innerWidth;
+      const offenders: string[] = [];
+      document.querySelectorAll<HTMLElement>("main *").forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (!rect.width && !rect.height) return;
+        if (rect.right <= width + 1) return;
+        let parent: HTMLElement | null = el.parentElement;
+        while (parent && parent !== document.body) {
+          const ps = getComputedStyle(parent);
+          if (ps.overflowX === "auto" || ps.overflowX === "scroll" || ps.overflowX === "hidden") return;
+          parent = parent.parentElement;
+        }
+        offenders.push(
+          `${el.tagName.toLowerCase()}.${String(el.className || "").split(" ").slice(0, 3).join(".")} → ${Math.round(rect.right)}px`
+        );
+      });
+
+      const overflow = html.scrollWidth - html.clientWidth;
+      html.style.overflowX = prevHtml;
+      body.style.overflowX = prevBody;
+      return { overflow, offenders: offenders.slice(0, 6) };
+    });
+
   for (const route of ROUTES) {
     test(`${route} has no horizontal overflow`, async ({ page }) => {
       await page.goto(route);
       await page.waitForLoadState("networkidle").catch(() => {});
-      const overflow = await page.evaluate(() => {
-        const doc = document.documentElement;
-        // 1px tolerance for sub-pixel rounding on high-DPI screens.
-        return doc.scrollWidth - doc.clientWidth;
-      });
-      expect(overflow, `${route} overflows horizontally by ${overflow}px`).toBeLessThanOrEqual(1);
+      const { overflow, offenders } = await overflowOf(page);
+      // 1px tolerance for sub-pixel rounding on high-DPI screens.
+      expect(overflow, `${route} pans horizontally by ${overflow}px · ${offenders.join(" | ")}`).toBeLessThanOrEqual(1);
     });
   }
+
+  test("a 360 px phone still gets no sideways content", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    for (const route of ["/", "/dashboard", "/onboarding", "/roadmap", "/diagnostic"]) {
+      await page.goto(route);
+      await page.waitForLoadState("networkidle").catch(() => {});
+      const { overflow, offenders } = await overflowOf(page);
+      expect(overflow, `${route} at 360 px pans by ${overflow}px · ${offenders.join(" | ")}`).toBeLessThanOrEqual(1);
+    }
+  });
 
   test("interactive targets meet the size floor for this viewport", async ({ page }, testInfo) => {
     // WCAG 2.5.8 (AA) requires 24×24; the primary navigation on touch gets 44×44.
@@ -32,6 +76,10 @@ test.describe("layout", () => {
     const floor = 24;
 
     await page.goto("/dashboard");
+    if (touch) {
+      await page.getByRole("button", { name: /open menu/i }).click();
+      await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+    }
     const small = await page.evaluate((min) => {
       const offenders: string[] = [];
       document.querySelectorAll("button, a[href], [role=button], select, input").forEach((el) => {
@@ -60,7 +108,8 @@ test.describe("layout", () => {
           return { text: (el.textContent ?? "").trim(), h: Math.round(r.height), w: Math.round(r.width) };
         })
       );
-      expect(nav.filter((item) => item.h < 44 || item.w < 44), `bottom nav: ${JSON.stringify(nav)}`).toEqual([]);
+      expect(nav.length, "the drawer should expose the primary navigation").toBeGreaterThan(5);
+      expect(nav.filter((item) => item.h < 44 || item.w < 44), `drawer nav: ${JSON.stringify(nav)}`).toEqual([]);
     }
   });
 });

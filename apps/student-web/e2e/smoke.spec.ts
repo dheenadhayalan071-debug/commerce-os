@@ -11,10 +11,10 @@ test.describe("landing", () => {
     await expect(page.getByRole("button", { name: /create account/i })).toBeVisible();
   });
 
-  test("preview entry reaches the dashboard", async ({ page }) => {
+  test("preview entry reaches the path", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: /preview the workspace/i }).click();
-    await page.waitForURL("**/dashboard");
+    await page.waitForURL("**/roadmap");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 
@@ -110,6 +110,34 @@ test.describe("readiness check", () => {
   });
 });
 
+test.describe("motion", () => {
+  test("with reduced motion everything is simply there", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText(/three moves, repeated until february/i)).toBeVisible();
+
+    // No reveal may leave content at zero opacity when animation is suppressed.
+    const hidden = await page.evaluate(() =>
+      [...document.querySelectorAll("main h1, main h2, main p")].filter((el) => {
+        const style = getComputedStyle(el);
+        return Number(style.opacity) < 0.9 || style.visibility === "hidden";
+      }).length
+    );
+    expect(hidden).toBe(0);
+  });
+});
+
+test.describe("home", () => {
+  test("a returning student lands on the path, not the dashboard", async ({ page }) => {
+    await seedPreview(page);
+    await page.goto("/");
+    await page.waitForURL("**/roadmap", { timeout: 20_000 });
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/days to/i);
+  });
+});
+
 test.describe("dashboard", () => {
   test("sections are behind tabs, not stacked on one page", async ({ page }) => {
     await seedPreview(page);
@@ -133,18 +161,37 @@ test.describe("dashboard", () => {
     await expect(page.getByText(/subject mastery/i)).toBeVisible();
   });
 
-  test("the header groups ten destinations into three menus", async ({ page }) => {
+  test("navigation lives in a drawer behind the profile button", async ({ page }) => {
     await seedPreview(page);
     await page.goto("/dashboard");
 
-    const study = page.getByRole("button", { name: "Study" });
-    await expect(study).toHaveAttribute("aria-expanded", "false");
-    await study.click();
-    await expect(study).toHaveAttribute("aria-expanded", "true");
-    await expect(page.locator("#menu-Study").getByRole("link", { name: /roadmap/i })).toBeVisible();
+    // No bottom bar eating the screen, and no nav shown before it is asked for.
+    await expect(page.locator('nav[aria-label="Primary"]')).toHaveCount(0);
+
+    await page.getByRole("button", { name: /open menu/i }).click();
+    const drawer = page.getByRole("dialog", { name: "Menu" });
+    await expect(drawer).toBeVisible();
+
+    // All ten destinations, under the three intents.
+    for (const heading of ["Study", "Practice", "Insight"]) {
+      // "Practice" is both a group heading and a link inside it, so take the first match.
+      await expect(drawer.getByText(heading, { exact: true }).first()).toBeVisible();
+    }
+    // Home is the path now, not the dashboard.
+    await expect(drawer.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/roadmap");
+    await expect(drawer.getByRole("link", { name: "Overview" })).toHaveAttribute("href", "/dashboard");
 
     await page.keyboard.press("Escape");
-    await expect(study).toHaveAttribute("aria-expanded", "false");
+    await expect(drawer).toHaveCount(0);
+  });
+
+  test("a drawer link navigates and closes the drawer", async ({ page }) => {
+    await seedPreview(page);
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: /open menu/i }).click();
+    await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Overview" }).click();
+    await page.waitForURL("**/dashboard");
+    await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);
   });
 });
 
@@ -168,10 +215,19 @@ test.describe("set-up journey", () => {
     // Step through the runway and the name, then launch the check.
     await page.getByRole("button", { name: /next: your runway/i }).click();
     await page.getByRole("button", { name: /next: your name/i }).click();
-    await page.getByRole("button", { name: /start my readiness check/i }).click();
+    await page.getByRole("button", { name: /open my roadmap/i }).click();
 
+    // The path is home now, and it says what it was built from.
+    await page.waitForURL("**/roadmap", { timeout: 20_000 });
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/days to/i);
+    await expect(page.getByText(/follows the syllabus, not your gaps/i)).toBeVisible();
+  });
+
+  test("the check is still one tap away from the path", async ({ page }) => {
+    await seedPreview(page, { onboarded: false });
+    await page.goto("/onboarding");
+    await page.getByRole("button", { name: /take the readiness check first/i }).click();
     await page.waitForURL("**/diagnostic", { timeout: 20_000 });
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/level/i);
-    await expect(page.getByText(/change subjects/i)).toBeVisible();
   });
 });

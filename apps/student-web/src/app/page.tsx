@@ -21,6 +21,8 @@ import { SUBJECTS } from "@/content/subjects";
 import { CHAPTERS } from "@/content/chapters";
 import { QUESTIONS } from "@/content/questions";
 import { LESSONS } from "@/content/lessons";
+import { cn } from "@/lib/utils";
+import { Aurora, CountUp, Marquee, PinnedSteps, Reveal, Shine, SpotlightCard, TextRotate } from "@/components/motion";
 
 const FEATURES = [
   {
@@ -57,7 +59,7 @@ export default function LandingPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (status === "ready") router.replace("/dashboard");
+    if (status === "ready") router.replace("/roadmap");
   }, [status, router]);
 
   const submit = async (e: React.FormEvent) => {
@@ -99,8 +101,7 @@ export default function LandingPage() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-paper">
       <div className="paper-grain pointer-events-none absolute inset-0 opacity-70" />
-      <div className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-brand-soft blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-52 -left-32 h-[420px] w-[420px] rounded-full bg-ochre-soft blur-3xl" />
+      <Aurora className="opacity-90" />
 
       <header className="relative mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <div className="flex items-center gap-2.5">
@@ -122,17 +123,29 @@ export default function LandingPage() {
       <main className="relative mx-auto max-w-6xl px-5 pb-16">
         <div className="grid items-start gap-10 pt-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:pt-12">
           <section>
-            <div className="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand-soft px-3 py-1 text-[11px] font-semibold text-brand">
-              <Sparkles className="h-3.5 w-3.5" />
-              Built for the 2026–27 board cycle
-            </div>
-            <h1 className="mt-5 font-display text-[40px] font-semibold leading-[1.06] tracking-tight text-ink sm:text-[56px]">
-              The study system that gets you to a <span className="relative whitespace-nowrap text-brand">95+<span className="absolute -bottom-1 left-0 h-[5px] w-full rounded-full bg-ochre/35" /></span> in Commerce.
-            </h1>
-            <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-ink-soft">
-              Nine subjects, one workspace: master NCERT concepts, drill board-pattern questions, clear spaced-repetition decks and let an AI tutor trained on CBSE marking schemes close the gaps.
-            </p>
+            <Reveal>
+              <div className="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand-soft px-3 py-1 text-[11px] font-semibold text-brand">
+                <Sparkles className="h-3.5 w-3.5" />
+                Built for the 2026–27 board cycle
+              </div>
+            </Reveal>
+            <Reveal delay={0.06}>
+              <h1 className="mt-5 font-display text-[40px] font-semibold leading-[1.06] tracking-tight text-ink sm:text-[56px]">
+                The study system that gets you to a{" "}
+                <span className="relative whitespace-nowrap text-brand">
+                  <CountUp value={95} suffix="+" />
+                  <span className="absolute -bottom-1 left-0 h-[5px] w-full rounded-full bg-ochre/35" />
+                </span>{" "}
+                in Commerce.
+              </h1>
+            </Reveal>
+            <Reveal delay={0.12}>
+              <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-ink-soft">
+                Nine subjects, one workspace: <TextRotate words={["master the concepts", "drill the board patterns", "clear the decks", "close the gaps"]} className="font-semibold text-ink" /> before February.
+              </p>
+            </Reveal>
 
+            <Reveal delay={0.18}>
             <ul className="mt-6 grid gap-2.5 text-[13.5px] text-ink-soft sm:grid-cols-2">
               {[
                 "Chapter-wise mastery, not just completion",
@@ -146,7 +159,9 @@ export default function LandingPage() {
                 </li>
               ))}
             </ul>
+            </Reveal>
 
+            <Reveal delay={0.24}>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-5">
               {[
                 { k: String(SUBJECTS.length), v: "subjects" },
@@ -155,12 +170,16 @@ export default function LandingPage() {
                 { k: String(QUESTIONS.length), v: "board-style questions" },
               ].map((s) => (
                 <div key={s.v}>
-                  <p className="font-display text-2xl font-semibold leading-none text-ink">{s.k}</p>
+                  <p className="font-display text-2xl font-semibold leading-none text-ink">
+                    <CountUp value={Number(s.k)} />
+                  </p>
                   <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">{s.v}</p>
                 </div>
               ))}
             </div>
+            </Reveal>
 
+            <Reveal delay={0.3}>
             <div className="mt-7 flex flex-wrap gap-1.5">
               {SUBJECTS.map((s) => (
                 <span key={s.code} className="chip">
@@ -168,8 +187,10 @@ export default function LandingPage() {
                 </span>
               ))}
             </div>
+            </Reveal>
           </section>
 
+          <Reveal delay={0.1} y={26}>
           <section className="lg:sticky lg:top-8">
             <div className="card overflow-hidden">
               <div className="border-b border-line-soft bg-paper/60 px-5 py-4">
@@ -238,16 +259,18 @@ export default function LandingPage() {
                   </div>
                   {error && <p className="rounded-lg border border-rose/20 bg-rose-soft px-3 py-2 text-[11px] font-medium leading-relaxed text-rose">{error}</p>}
                   {notice && <p className="rounded-lg border border-brand/20 bg-brand-soft px-3 py-2 text-[11px] font-medium leading-relaxed text-brand">{notice}</p>}
+                  <Shine className="w-full [&>button]:w-full">
                   <button type="submit" disabled={busy} className="btn-primary w-full">
                     {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
                     {mode === "signup" ? "Create my workspace" : "Sign in"}
                   </button>
+                  </Shine>
                 </form>
 
                 <button
                   onClick={() => {
                     enterPreview();
-                    router.push("/dashboard");
+                    router.push("/roadmap");
                   }}
                   className="mt-3 w-full rounded-xl py-2 text-[11.5px] font-semibold text-muted underline-offset-4 hover:text-brand hover:underline"
                 >
@@ -264,19 +287,100 @@ export default function LandingPage() {
               <InfinityIcon className="h-3 w-3" /> Free for students · no card · your data stays private
             </p>
           </section>
+          </Reveal>
         </div>
 
+        <section className="mt-20">
+          <Reveal>
+            <p className="eyebrow">How it works</p>
+            <h2 className="mt-1 max-w-lg font-display text-[26px] font-semibold leading-tight tracking-tight text-ink sm:text-[32px]">
+              Three moves, repeated until February.
+            </h2>
+          </Reveal>
+          <div className="mt-6">
+            <PinnedSteps
+              steps={[
+                {
+                  label: "Diagnose",
+                  title: "Twenty minutes tells you where the marks leak.",
+                  body: "Every selected subject, every skill, weighted by the CBSE blueprint — recall, concept, application and analysis, with difficulty spread across the paper.",
+                  visual: (
+                    <div className="grid grid-cols-3 gap-2">
+                      {["Recall", "Concept", "Apply"].map((k, i) => (
+                        <div key={k} className="rounded-xl border border-line bg-surface p-3">
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">{k}</p>
+                          <p className="mt-1 font-display text-xl font-semibold text-ink">
+                            <CountUp value={[62, 74, 48][i]} suffix="%" />
+                          </p>
+                          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper-deep">
+                            <div className="h-full rounded-full bg-brand" style={{ width: `${[62, 74, 48][i]}%` }} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ),
+                },
+                {
+                  label: "Plan",
+                  title: "The plan is built from the diagnosis, not a template.",
+                  body: "One to three blocks a day against your real exam date, mock days fixed, and a ten-minute flashcard tail that never grows.",
+                  visual: (
+                    <div className="space-y-2">
+                      {["Applied Maths · Calculus — 75 min", "Business Studies · Marketing — 73 min", "Revision deck · 10 min"].map((row, i) => (
+                        <div key={row} className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5">
+                          <span className={cn("flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold", i === 0 ? "bg-brand text-paper" : "bg-paper-deep text-muted")}>
+                            {i + 1}
+                          </span>
+                          <p className="min-w-0 flex-1 truncate text-[12px] font-medium text-ink-soft">{row}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ),
+                },
+                {
+                  label: "Revise",
+                  title: "It bends when life happens, and it says so.",
+                  body: "Miss a day and the remaining days absorb it rather than piling it up. If the hours genuinely cannot fit the syllabus, the plan says that too.",
+                  visual: (
+                    <div className="rounded-xl border border-ochre/30 bg-ochre-soft/70 p-3">
+                      <p className="text-[11px] font-semibold text-ochre">One day missed · absorbed</p>
+                      <p className="mt-1 text-[11.5px] leading-relaxed text-ink-soft">
+                        Tomorrow keeps three blocks. Nothing is doubled, nothing is silently dropped.
+                      </p>
+                    </div>
+                  ),
+                },
+              ]}
+            />
+          </div>
+        </section>
+
+        <section className="mt-16">
+          <Reveal>
+            <p className="eyebrow">The syllabus, strand by strand</p>
+          </Reveal>
+          <Marquee className="mt-3 [mask-image:linear-gradient(90deg,transparent,black_8%,black_92%,transparent)]" speed={38}>
+            {CHAPTERS.slice(0, 14).map((c) => (
+              <span key={c.id} className="chip whitespace-nowrap">
+                {c.title}
+              </span>
+            ))}
+          </Marquee>
+        </section>
+
         <section className="mt-16 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map((f) => {
+          {FEATURES.map((f, i) => {
             const Icon = f.icon;
             return (
-              <div key={f.title} className="card p-5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                  <Icon className="h-4.5 w-4.5" />
-                </span>
-                <h3 className="mt-3 font-display text-[17px] font-semibold text-ink">{f.title}</h3>
-                <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">{f.body}</p>
-              </div>
+              <Reveal key={f.title} delay={i * 0.06}>
+                <SpotlightCard className="card h-full p-5">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                    <Icon className="h-4.5 w-4.5" />
+                  </span>
+                  <h3 className="mt-3 font-display text-[17px] font-semibold text-ink">{f.title}</h3>
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">{f.body}</p>
+                </SpotlightCard>
+              </Reveal>
             );
           })}
         </section>
