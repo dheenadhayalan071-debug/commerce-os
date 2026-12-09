@@ -158,7 +158,9 @@ test.describe("dashboard", () => {
       // "Practice" is both a group heading and a link inside it, so take the first match.
       await expect(drawer.getByText(heading, { exact: true }).first()).toBeVisible();
     }
-    await expect(drawer.getByRole("link", { name: "Roadmap" })).toBeVisible();
+    // Home is the path now, not the dashboard.
+    await expect(drawer.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/roadmap");
+    await expect(drawer.getByRole("link", { name: "Overview" })).toHaveAttribute("href", "/dashboard");
 
     await page.keyboard.press("Escape");
     await expect(drawer).toHaveCount(0);
@@ -168,8 +170,8 @@ test.describe("dashboard", () => {
     await seedPreview(page);
     await page.goto("/dashboard");
     await page.getByRole("button", { name: /open menu/i }).click();
-    await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Roadmap" }).click();
-    await page.waitForURL("**/roadmap");
+    await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Overview" }).click();
+    await page.waitForURL("**/dashboard");
     await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);
   });
 });
