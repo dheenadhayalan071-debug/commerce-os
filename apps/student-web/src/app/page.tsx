@@ -247,7 +247,7 @@ export default function LandingPage() {
                 <button
                   onClick={() => {
                     enterPreview();
-                    router.push("/dashboard");
+                    router.push("/roadmap");
                   }}
                   className="mt-3 w-full rounded-xl py-2 text-[11.5px] font-semibold text-muted underline-offset-4 hover:text-brand hover:underline"
                 >

@@ -11,10 +11,10 @@ test.describe("landing", () => {
     await expect(page.getByRole("button", { name: /create account/i })).toBeVisible();
   });
 
-  test("preview entry reaches the dashboard", async ({ page }) => {
+  test("preview entry reaches the path", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: /preview the workspace/i }).click();
-    await page.waitForURL("**/dashboard");
+    await page.waitForURL("**/roadmap");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 
