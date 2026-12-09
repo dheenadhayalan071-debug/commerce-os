@@ -77,9 +77,17 @@ export default function OnboardingPage() {
       return;
     }
 
+    const wide = window.matchMedia("(min-width: 640px)");
     let raf = 0;
     const paint = () => {
       raf = 0;
+      if (!wide.matches) {
+        // A 360 px screen has no room for a tilted card; flat text always wins.
+        cardRefs.current.forEach((card) => {
+          if (card) card.style.transform = "";
+        });
+        return;
+      }
       const vh = window.innerHeight || 1;
       cardRefs.current.forEach((card, i) => {
         if (!card) return;
@@ -176,7 +184,7 @@ export default function OnboardingPage() {
   return (
     <div className="relative -mx-3 -mt-2 pb-24 sm:-mx-6">
       {/* stage rail */}
-      <div className="sticky top-[4.25rem] z-30 mx-3 mb-2 sm:mx-6 rounded-2xl border border-line bg-paper/90 px-3 py-2 backdrop-blur-md sm:mx-6">
+      <div className="sticky top-16 z-30 mx-3 mb-3 rounded-2xl border border-line bg-paper/95 px-3 py-2 backdrop-blur-md sm:mx-6">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-muted">Set-up</p>
           <ol className="flex items-center gap-1.5" aria-label="Onboarding steps">
@@ -202,7 +210,7 @@ export default function OnboardingPage() {
       </div>
 
       {/* ------------------------------- scene 1 ------------------------------- */}
-      <section ref={(el) => void (sceneRefs.current[0] = el)} className="relative flex min-h-[86svh] items-center px-4 sm:px-6">
+      <section ref={(el) => void (sceneRefs.current[0] = el)} className="relative scroll-mt-28 px-4 py-10 sm:px-6 sm:py-14">
         <div ref={(el) => void (cardRefs.current[0] = el)} className="scene-card w-full will-change-transform">
           <div className="relative">
             {/* depth stack */}
@@ -243,7 +251,7 @@ export default function OnboardingPage() {
       </section>
 
       {/* ------------------------------- scene 2 ------------------------------- */}
-      <section ref={(el) => void (sceneRefs.current[1] = el)} className="relative flex min-h-[86svh] items-center px-4 sm:px-6">
+      <section ref={(el) => void (sceneRefs.current[1] = el)} className="relative scroll-mt-28 px-4 py-10 sm:px-6 sm:py-14">
         <div ref={(el) => void (cardRefs.current[1] = el)} className="scene-card w-full will-change-transform">
           <Card className="p-5 sm:p-7">
             <div className="flex items-center justify-between gap-3">
@@ -351,7 +359,7 @@ export default function OnboardingPage() {
       </section>
 
       {/* ------------------------------- scene 3 ------------------------------- */}
-      <section ref={(el) => void (sceneRefs.current[2] = el)} className="relative flex min-h-[86svh] items-center px-4 sm:px-6">
+      <section ref={(el) => void (sceneRefs.current[2] = el)} className="relative scroll-mt-28 px-4 py-10 sm:px-6 sm:py-14">
         <div ref={(el) => void (cardRefs.current[2] = el)} className="scene-card w-full will-change-transform">
           <Card className="p-5 sm:p-7">
             <p className="eyebrow">Step 2 · Runway</p>
@@ -454,7 +462,7 @@ export default function OnboardingPage() {
       </section>
 
       {/* ------------------------------- scene 4 ------------------------------- */}
-      <section ref={(el) => void (sceneRefs.current[3] = el)} className="relative flex min-h-[86svh] items-center px-4 sm:px-6">
+      <section ref={(el) => void (sceneRefs.current[3] = el)} className="relative scroll-mt-28 px-4 py-10 sm:px-6 sm:py-14">
         <div ref={(el) => void (cardRefs.current[3] = el)} className="scene-card w-full will-change-transform">
           <Card className="p-5 sm:p-7">
             <p className="eyebrow">Step 3 · You</p>

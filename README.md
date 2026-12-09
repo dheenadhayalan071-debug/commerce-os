@@ -114,6 +114,24 @@ A new account does not land on a dashboard; it lands on a scroll.
   instead of guessing.
 - **Reachable later** — Settings → "Set-up journey", or "Change subjects" on the check's intro.
 
+## 3b. Motivation (`/dashboard`, Today tab)
+
+Everything is derived from work actually done — no timers, no rewards for opening the app.
+
+- **Three daily quests** — one about time, one about volume, one about quality (accuracy or a
+  timed paper). They are seeded from the date, so they are stable all day and change tomorrow,
+  and the mix rotates so a student cannot farm the same easy quest for a week. Clearing all
+  three opens a chest worth 50 XP.
+- **Streak strip** — the last seven days as real active days, plus the distance to the next
+  milestone (3, 7, 14, 30, 60, 100).
+- **Level ladder** — all six rungs with the XP floor of each, so the next step is visible rather
+  than implied. Crossing a level raises one toast, once.
+- **Personal bests** — best day, longest correct run, best paper, questions answered.
+- **This week vs last week** — minutes against your own previous week, with a verdict that
+  refuses to flatter a flat week.
+
+`src/lib/progress.ts` holds all of it and is unit-tested (14 tests) without a browser.
+
 ## 4. Readiness diagnostic (`/diagnostic`) — the entry point
 
 Everything else in the app is only as good as the student's answer to "where am I right now?".

@@ -110,6 +110,44 @@ test.describe("readiness check", () => {
   });
 });
 
+test.describe("dashboard", () => {
+  test("sections are behind tabs, not stacked on one page", async ({ page }) => {
+    await seedPreview(page);
+    await page.goto("/dashboard");
+
+    // Today is the landing tab and it leads with one action.
+    await expect(page.getByRole("tab", { name: "Today" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByText(/next best action/i)).toBeVisible();
+    await expect(page.getByText(/today's quests/i)).toBeVisible();
+
+    // The chart and the records belong to Progress and are not on the page yet.
+    await expect(page.getByText(/study minutes · last 14 days/i)).toHaveCount(0);
+
+    await page.getByRole("tab", { name: "Progress" }).click();
+    await expect(page.getByRole("tab", { name: "Progress" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByText(/study minutes · last 14 days/i)).toBeVisible();
+    await expect(page.getByText(/personal bests|first logged session/i).first()).toBeVisible();
+    await expect(page.getByText(/today's quests/i)).toHaveCount(0);
+
+    await page.getByRole("tab", { name: "Subjects" }).click();
+    await expect(page.getByText(/subject mastery/i)).toBeVisible();
+  });
+
+  test("the header groups ten destinations into three menus", async ({ page }) => {
+    await seedPreview(page);
+    await page.goto("/dashboard");
+
+    const study = page.getByRole("button", { name: "Study" });
+    await expect(study).toHaveAttribute("aria-expanded", "false");
+    await study.click();
+    await expect(study).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("#menu-Study").getByRole("link", { name: /roadmap/i })).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(study).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
 test.describe("set-up journey", () => {
   test("a new student chooses subjects and lands in a check built from them", async ({ page }) => {
     await seedPreview(page, { onboarded: false });
