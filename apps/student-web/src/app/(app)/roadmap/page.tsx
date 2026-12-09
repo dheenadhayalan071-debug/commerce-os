@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useStudent, type StudyTask } from "@/lib/store";
 import { latestDiagnostic } from "@/lib/diagnostic";
+import { Reveal, ScrollProgress } from "@/components/motion";
 import { CHAPTERS_BY_ID } from "@/content/chapters";
 import { SUBJECT_BY_CODE } from "@/content/subjects";
 import {
@@ -278,7 +279,9 @@ export default function RoadmapPage() {
 
   return (
     <div className="mx-auto max-w-3xl pb-10">
+      <ScrollProgress offset="below-header" />
       {/* header */}
+      <Reveal>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="eyebrow">Board roadmap</p>
@@ -298,6 +301,7 @@ export default function RoadmapPage() {
           </span>
         </div>
       </div>
+      </Reveal>
 
       {/* This is the home screen now, so it has to be honest about what it is built on. */}
       {!diagnostic && (

@@ -59,6 +59,11 @@ test.describe("accessibility", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await settle(page);
 
+    // Reveal animates opacity for at most 600 ms on entry; scanning mid-animation would
+    // measure a blended colour that does not exist a moment later. Settle first — and do
+    // not await animation.finished, because Aurora and Marquee loop forever.
+    await page.waitForTimeout(750);
+
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
@@ -72,7 +77,12 @@ test.describe("accessibility", () => {
       expect(response?.status(), `${route.path} should render`).toBeLessThan(400);
       await settle(page);
 
-      const results = await new AxeBuilder({ page })
+      // Reveal animates opacity for at most 600 ms on entry; scanning mid-animation would
+    // measure a blended colour that does not exist a moment later. Settle first — and do
+    // not await animation.finished, because Aurora and Marquee loop forever.
+    await page.waitForTimeout(750);
+
+    const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
         .analyze();
 

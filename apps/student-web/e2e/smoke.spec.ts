@@ -110,6 +110,25 @@ test.describe("readiness check", () => {
   });
 });
 
+test.describe("motion", () => {
+  test("with reduced motion everything is simply there", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText(/three moves, repeated until february/i)).toBeVisible();
+
+    // No reveal may leave content at zero opacity when animation is suppressed.
+    const hidden = await page.evaluate(() =>
+      [...document.querySelectorAll("main h1, main h2, main p")].filter((el) => {
+        const style = getComputedStyle(el);
+        return Number(style.opacity) < 0.9 || style.visibility === "hidden";
+      }).length
+    );
+    expect(hidden).toBe(0);
+  });
+});
+
 test.describe("home", () => {
   test("a returning student lands on the path, not the dashboard", async ({ page }) => {
     await seedPreview(page);

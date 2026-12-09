@@ -16,6 +16,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { Badge, Card, Progress } from "@/components/ui";
+import { Aurora } from "@/components/motion";
 import { SUBJECT_BY_CODE } from "@/content/subjects";
 import { diagnosticSize, runway, selectionSummary, subjectGroups } from "@/lib/onboarding";
 import { useStudent } from "@/lib/store";
@@ -213,6 +214,7 @@ export default function OnboardingPage() {
       <section ref={(el) => void (sceneRefs.current[0] = el)} className="relative scroll-mt-28 px-4 py-10 sm:px-6 sm:py-14">
         <div ref={(el) => void (cardRefs.current[0] = el)} className="scene-card w-full will-change-transform">
           <div className="relative">
+            <Aurora className="-inset-x-6 -top-10 bottom-0 h-auto opacity-60" />
             {/* depth stack */}
             <div aria-hidden="true" className="pointer-events-none absolute right-0 -top-8 hidden [transform-style:preserve-3d] sm:block">
               <div className="h-24 w-40 rotate-6 rounded-2xl border border-line bg-surface/80 shadow-float backdrop-blur-sm [transform:translateZ(-70px)]" />

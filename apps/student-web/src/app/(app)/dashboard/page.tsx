@@ -38,6 +38,7 @@ import {
 import { JourneyPath } from "@/components/journey";
 import { BadgeGrid, BadgeShelf, DailyGoal, DiagnosticPrompt, LeagueCard, LevelLadder, QuestBoard, RecordList, StreakStrip, XpBar } from "@/components/gamification";
 import { BarChart, CHART_COLORS, SubjectBars } from "@/components/charts";
+import { Confetti, CountUp, Reveal } from "@/components/motion";
 import { Badge, Card, Progress, Ring, SectionHeader, Skeleton, Stat } from "@/components/ui";
 
 import { cn, daysBetween, formatMinutes, greeting, shortDate, todayKey } from "@/lib/utils";
@@ -129,6 +130,7 @@ export default function DashboardPage() {
   );
 
   const [tab, setTab] = useState<"today" | "path" | "progress" | "subjects">("today");
+  const [confetti, setConfetti] = useState<number | null>(null);
 
   const needsSetup = Boolean(profile && !profile.onboarding_completed);
   const units = useMemo(() => buildJourney(stats, subjects, { perUnit: 4, maxUnits: 3 }), [stats, subjects]);
@@ -221,6 +223,14 @@ export default function DashboardPage() {
     window.localStorage.setItem(key, String(level.index));
   }, [status, level.index, level.name, level.blurb, toast]);
 
+  useEffect(() => {
+    if (!chest.unlocked) return;
+    const key = `artha.chest.${todayKey()}`;
+    if (window.localStorage.getItem(key)) return;
+    window.localStorage.setItem(key, "1");
+    setConfetti(Date.now());
+  }, [chest.unlocked]);
+
   const nextLesson = nextBest ? lessonFor(nextBest.id) : null;
   const nextHref = nextBest ? `/learn/${nextBest.subject.toLowerCase()}/${nextBest.id}` : "/learn";
   const predicted = readinessScore ? predictedBand(readinessScore, subjects[0] ?? "ACC") : null;
@@ -229,6 +239,7 @@ export default function DashboardPage() {
     <div className="space-y-5">
       {/* ------------------------------- hero row ------------------------------- */}
       <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
+        <Reveal y={14} blur={4}>
         <Card className="relative overflow-hidden border-brand/15 bg-gradient-to-br from-[#0c2a22] via-[#0b3d2f] to-[#0b5d46] p-6 text-paper sm:p-7">
           <div className="paper-grain absolute inset-0 opacity-[0.12]" />
           <div className="relative">
@@ -293,7 +304,9 @@ export default function DashboardPage() {
             )}
           </div>
         </Card>
+        </Reveal>
 
+        <Reveal y={14} blur={4} delay={0.08}>
         <Card className="flex flex-col justify-between p-5">
           <div className="flex items-start justify-between">
             <div>
@@ -341,6 +354,7 @@ export default function DashboardPage() {
             </p>
           </div>
         </Card>
+        </Reveal>
       </div>
 
       {/* -------------------------------- tab bar -------------------------------- */}
@@ -505,7 +519,8 @@ export default function DashboardPage() {
       </div>
 
         {/* --------------------------- daily loop --------------------------- */}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="relative grid gap-4 sm:grid-cols-2">
+          <Confetti token={confetti} />
           <QuestBoard quests={quests} chest={chest} />
           <StreakStrip days={strip} streak={streak} milestone={milestone} />
         </div>
@@ -554,7 +569,9 @@ export default function DashboardPage() {
           <Card className="p-4">
             <p className="eyebrow">Readiness check</p>
             <div className="mt-1 flex items-baseline gap-2">
-              <p className="font-display text-3xl font-semibold leading-none text-ink">{diagnostic.score}%</p>
+              <p className="font-display text-3xl font-semibold leading-none text-ink">
+                <CountUp value={diagnostic.score} suffix="%" />
+              </p>
               <Badge tone={diagnostic.score >= 78 ? "brand" : diagnostic.score >= 60 ? "ochre" : "rose"}>{diagnostic.level.name}</Badge>
             </div>
             <p className="mt-1.5 text-[11px] leading-relaxed text-muted">

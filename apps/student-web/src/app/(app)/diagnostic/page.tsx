@@ -34,6 +34,7 @@ import {
 } from "@/lib/diagnostic";
 import type { PlannedTask } from "@/lib/plan";
 import { useStudent } from "@/lib/store";
+import { ScrollProgress } from "@/components/motion";
 import { cn, formatMinutes, shortDate } from "@/lib/utils";
 
 type Phase = "intro" | "test" | "result";
@@ -247,6 +248,7 @@ export default function DiagnosticPage() {
     const preview = previewPaper;
     return (
       <div className="mx-auto max-w-3xl space-y-5 pb-8">
+        <ScrollProgress offset="below-header" />
         <Card className="relative overflow-hidden border-brand/15 bg-gradient-to-br from-[#0c2a22] via-[#0b3d2f] to-[#0b5d46] p-6 text-paper sm:p-8">
           <div className="paper-grain absolute inset-0 opacity-[0.12]" />
           <div className="relative">

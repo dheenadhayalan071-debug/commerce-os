@@ -143,6 +143,35 @@ built from — the syllabus, not the student's gaps — with one tap to fix that
 from the drawer, the path's links and the brand menu. The rule is simple: the app opens on the
 next thing to do, and everything that is merely informative sits one tap deeper.
 
+## 3d. Motion (`src/components/motion`)
+
+Our own primitives on top of **Motion** (`motion/react`) — no code copied from Aceternity, Magic
+UI, 21st or Scrolltide; the effects they popularised are gradients, transforms and opacity, and
+those are ours to write.
+
+| Component | Effect | Where |
+|---|---|---|
+| `Aurora` | three drifting gradient fields | `/` hero, onboarding scene 1 |
+| `Reveal` | fade + rise + blur, once, on entry | landing, roadmap, dashboard |
+| `CountUp` | numbers count once when they enter view | headline, stat strip, readiness |
+| `ScrollProgress` | 2.5 px spring-driven hairline | `/roadmap`, `/diagnostic` |
+| `PinnedSteps` | sticky panel, three frames, page-driven | `/` how-it-works |
+| `Marquee` | pausable strand strip | `/` syllabus |
+| `TextRotate` | one word swaps at a time | `/` hero sub-line |
+| `Shine` | single gradient sweep on the primary CTA | sign-up button |
+| `SpotlightCard` | pointer-tracked radial glow | feature cards |
+| `DrawRing` | self-drawing progress ring | available |
+| `Tilt` | pointer tilt, mouse only | available |
+| `Confetti` | 26 particles, once per token | chest opened |
+
+Rules enforced in code, not by convention: `prefers-reduced-motion` removes the animation entirely
+(and a Playwright test asserts nothing is left at zero opacity); only `transform`, `opacity` and
+`filter` animate; loops stop off-screen; nothing delays first paint.
+
+**Cost, measured:** +45–55 kB gzipped on each route that imports the module. The budget gate was
+raised deliberately to match (`scripts/check-bundle-budget.mjs`), route by route, and routes that
+do not import motion keep the old ceiling.
+
 ## 4. Readiness diagnostic (`/diagnostic`) — the entry point
 
 Everything else in the app is only as good as the student's answer to "where am I right now?".
