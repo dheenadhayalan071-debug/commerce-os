@@ -353,11 +353,12 @@ function ProfileButton({ onOpen }: { onOpen: () => void }) {
   return (
     <button
       onClick={onOpen}
-      aria-label="Open menu"
       aria-haspopup="dialog"
-      className="flex min-h-10 min-w-10 items-center justify-center rounded-full p-0.5 transition hover:bg-paper-deep"
+      className="flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-full p-0.5 transition hover:bg-paper-deep"
     >
       <Avatar name={profile?.full_name ?? "Student"} size={30} />
+      {/* The initials are the visible label, so the name has to contain them (2.5.3). */}
+      <span className="sr-only">Open menu</span>
     </button>
   );
 }
