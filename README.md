@@ -163,10 +163,17 @@ those are ours to write.
 | `DrawRing` | self-drawing progress ring | available |
 | `Tilt` | pointer tilt, mouse only | available |
 | `Confetti` | 26 particles, once per token | chest opened |
+| `ShaderBackdrop` | real WebGL fragment shader, 2 kB, raw | `/` hero |
 
 Rules enforced in code, not by convention: `prefers-reduced-motion` removes the animation entirely
 (and a Playwright test asserts nothing is left at zero opacity); only `transform`, `opacity` and
 `filter` animate; loops stop off-screen; nothing delays first paint.
+
+`ShaderBackdrop` is the one genuinely expensive effect, so it is fenced: it declines itself under
+`prefers-reduced-motion`, `prefers-reduced-data`, or fewer than four cores; draws at 0.65×
+resolution capped at 1.5 DPR; stops while off-screen or when the tab is hidden; and releases its
+context on unmount. If WebGL is missing it renders nothing and the CSS aurora behind it is the
+background.
 
 **Cost, measured:** +45–55 kB gzipped on each route that imports the module. The budget gate was
 raised deliberately to match (`scripts/check-bundle-budget.mjs`), route by route, and routes that
