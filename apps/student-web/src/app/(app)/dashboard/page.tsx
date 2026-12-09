@@ -27,8 +27,16 @@ import { nextBestChapter, predictedBand, weakChapters, overallCoverage } from "@
 import { latestDiagnostic, mocksOnly } from "@/lib/diagnostic";
 import { buildJourney, journeyProgress } from "@/lib/journey";
 import { computeBadges, computeXp, coachingLine, levelState } from "@/lib/gamification";
+import {
+  dailyQuests,
+  nextStreakMilestone,
+  personalRecords,
+  questChest,
+  streakStrip,
+  weekCompare,
+} from "@/lib/progress";
 import { JourneyPath } from "@/components/journey";
-import { BadgeShelf, DailyGoal, DiagnosticPrompt, XpBar } from "@/components/gamification";
+import { BadgeShelf, DailyGoal, DiagnosticPrompt, LeagueCard, LevelLadder, QuestBoard, RecordList, StreakStrip, XpBar } from "@/components/gamification";
 import { BarChart, CHART_COLORS, SubjectBars } from "@/components/charts";
 import { Badge, Card, Progress, Ring, SectionHeader, Skeleton, Stat } from "@/components/ui";
 
@@ -118,6 +126,8 @@ export default function DashboardPage() {
     [attempts, streak, coverage.pct, diagnostic, mocks.length, activeDays, sessions]
   );
 
+  const [tab, setTab] = useState<"today" | "path" | "progress" | "subjects">("today");
+
   const needsSetup = Boolean(profile && !profile.onboarding_completed);
   const units = useMemo(() => buildJourney(stats, subjects, { perUnit: 4, maxUnits: 3 }), [stats, subjects]);
   const path = useMemo(() => journeyProgress(units), [units]);
@@ -168,6 +178,36 @@ export default function DashboardPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readinessScore, dueCards.length, daysLeft, minutesToday]);
+
+  const today = todayKey();
+  const attemptsToday = attempts.filter((a) => (a.created_at ?? "").slice(0, 10) === today);
+  const quests = useMemo(
+    () =>
+      dailyQuests({
+        minutes: minutesToday,
+        questions: attemptsToday.length,
+        correct: attemptsToday.filter((a) => a.is_correct).length,
+        cards: Object.values(cards).filter((c) => (c.lastReviewedAt ?? "").slice(0, 10) === today).length,
+        chapters: Object.values(stats).filter((st) => st.completed && (st.lastAttempt ?? "").slice(0, 10) === today).length,
+        papers: exams.filter((e) => (e.submitted_at ?? e.started_at ?? "").slice(0, 10) === today).length,
+        date: today,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [minutesToday, attempts, cards, stats, exams, today]
+  );
+  const chest = useMemo(() => questChest(quests), [quests]);
+  const activeDates = useMemo(() => {
+    const set = new Set<string>();
+    for (const row of [...sessions, ...attempts]) set.add(row.created_at.slice(0, 10));
+    return [...set];
+  }, [sessions, attempts]);
+  const strip = useMemo(() => streakStrip(activeDates, today, 7), [activeDates, today]);
+  const milestone = useMemo(() => nextStreakMilestone(streak), [streak]);
+  const records = useMemo(
+    () => personalRecords({ sessions, attempts, exams: mocks }),
+    [sessions, attempts, mocks]
+  );
+  const compare = useMemo(() => weekCompare(weekly), [weekly]);
 
   const nextLesson = nextBest ? lessonFor(nextBest.id) : null;
   const nextHref = nextBest ? `/learn/${nextBest.subject.toLowerCase()}/${nextBest.id}` : "/learn";
@@ -291,63 +331,34 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      {/* ------------------------------ momentum row ------------------------------ */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <DailyGoal minutesToday={minutesToday} target={profile?.daily_study_minutes ?? 180} streak={streak} daysLeft={daysLeft} />
-        <Card className="p-4">
-          <p className="eyebrow">Momentum</p>
-          <div className="mt-2">
-            <XpBar level={level} />
-          </div>
-          <div className="mt-3">
-            <BadgeShelf badges={badges} limit={3} />
-          </div>
-        </Card>
-        {diagnostic ? (
-          <Card className="p-4">
-            <p className="eyebrow">Readiness check</p>
-            <div className="mt-1 flex items-baseline gap-2">
-              <p className="font-display text-3xl font-semibold leading-none text-ink">{diagnostic.score}%</p>
-              <Badge tone={diagnostic.score >= 78 ? "brand" : diagnostic.score >= 60 ? "ochre" : "rose"}>{diagnostic.level.name}</Badge>
-            </div>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
-              Taken {shortDate(diagnostic.takenAt.slice(0, 10))} · {diagnostic.correct}/{diagnostic.itemCount} correct · band{" "}
-              {diagnostic.band.low}–{diagnostic.band.high}%
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <Link href="/diagnostic" className="inline-flex min-h-6 items-center text-[11.5px] font-semibold text-brand hover:underline">
-                See the full report
-              </Link>
-              <Link href="/planner" className="inline-flex min-h-6 items-center text-[11.5px] font-semibold text-ink-soft hover:underline">
-                Rebuild the plan
-              </Link>
-            </div>
-          </Card>
-        ) : (
-          <DiagnosticPrompt compact />
-        )}
+      {/* -------------------------------- tab bar -------------------------------- */}
+      <div role="tablist" aria-label="Dashboard sections" className="flex gap-1.5 overflow-x-auto rounded-2xl border border-line bg-surface p-1.5">
+        {(
+          [
+            ["today", "Today"],
+            ["path", "Path"],
+            ["progress", "Progress"],
+            ["subjects", "Subjects"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            role="tab"
+            id={`tab-${id}`}
+            aria-selected={tab === id}
+            aria-controls={tab === id ? `panel-${id}` : undefined}
+            onClick={() => setTab(id)}
+            className={cn(
+              "min-h-9 flex-1 whitespace-nowrap rounded-xl px-3 py-1.5 text-[12px] font-semibold transition",
+              tab === id ? "bg-brand text-paper shadow-sm" : "text-ink-soft hover:bg-paper-deep/60"
+            )}
+          >
+            {label}
+          </button>
+        ))}
       </div>
-
-      {/* -------------------------------- the path -------------------------------- */}
-      <section aria-label="Your learning path">
-        <SectionHeader
-          eyebrow="Your path"
-          title="One stop at a time"
-          subtitle={coachLine}
-          action={
-            <Link href="/roadmap" className="btn-secondary !px-3 !py-2 text-[11.5px]">
-              <Route className="h-3.5 w-3.5" /> Full roadmap
-            </Link>
-          }
-        />
-        <div className="mt-3">
-          <JourneyPath units={units} />
-        </div>
-        <p className="mt-2 text-[11px] text-muted">
-          {path.done} of {path.total} chapters in your subject set · {path.pct}% complete
-        </p>
-      </section>
-
+      {tab === "today" && (
+        <div role="tabpanel" id="panel-today" aria-labelledby="tab-today" className="space-y-5">
       {/* ------------------------------- stat tiles ------------------------------- */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Today" value={formatMinutes(minutesToday)} sub={`Target ${formatMinutes(profile?.daily_study_minutes ?? 180)}`} icon={<Clock className="h-3.5 w-3.5" />} tone="brand" />
@@ -481,50 +492,76 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* ------------------------------- subjects ------------------------------- */}
-      <div>
+        {/* --------------------------- daily loop --------------------------- */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <QuestBoard quests={quests} chest={chest} />
+          <StreakStrip days={strip} streak={streak} milestone={milestone} />
+        </div>
+
+        </div>
+      )}
+      {tab === "path" && (
+        <div role="tabpanel" id="panel-path" aria-labelledby="tab-path" className="space-y-5">
+      {/* -------------------------------- the path -------------------------------- */}
+      <section aria-label="Your learning path">
         <SectionHeader
-          eyebrow="Curriculum"
-          title="Subject mastery"
-          subtitle="Weighted by board marks. Open any subject to see chapter-level evidence."
+          eyebrow="Your path"
+          title="One stop at a time"
+          subtitle={coachLine}
           action={
-            <Link href="/learn" className="btn-secondary !py-2 text-xs">
-              <BookOpen className="h-3.5 w-3.5" /> All subjects
+            <Link href="/roadmap" className="btn-secondary !px-3 !py-2 text-[11.5px]">
+              <Route className="h-3.5 w-3.5" /> Full roadmap
             </Link>
           }
         />
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {selectedSubjects.map((p) => {
-            const s = SUBJECT_BY_CODE[p.code];
-            const subStats = Object.values(stats).filter((st) => st.chapter.subject === p.code);
-            const done = subStats.filter((st) => st.completed).length;
-            const next = subStats.find((st) => !st.completed);
-            const band = predictedBand(p.score, p.code);
-            return (
-              <Link key={p.code} href={`/learn/${p.code.toLowerCase()}`} className="group card p-4 transition hover:border-brand/30 hover:shadow-float">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate font-display text-[16px] font-semibold text-ink">{s.name}</p>
-                    <p className="mt-0.5 text-[10.5px] text-muted">
-                      {s.cbseCode} · {s.marks.theory} marks theory
-                    </p>
-                  </div>
-                  <Ring value={p.score} size={46} stroke={5} label={<span className="font-display text-[13px] font-semibold">{p.score}</span>} />
-                </div>
-                <div className="mt-3 flex items-center justify-between text-[10.5px] text-muted">
-                  <span>{done}/{p.total} chapters</span>
-                  <span>Projected {band.band}</span>
-                </div>
-                <Progress value={p.score} className="mt-2" tone={p.score >= 70 ? "brand" : p.score >= 40 ? "ochre" : "rose"} />
-                {next && (
-                  <p className="mt-2.5 flex items-center gap-1 truncate text-[11px] font-medium text-ink-soft">
-                    Next: <span className="truncate">{next.chapter.title}</span>
-                  </p>
-                )}
-              </Link>
-            );
-          })}
+        <div className="mt-3">
+          <JourneyPath units={units} />
         </div>
+        <p className="mt-2 text-[11px] text-muted">
+          {path.done} of {path.total} chapters in your subject set · {path.pct}% complete
+        </p>
+      </section>
+
+        </div>
+      )}
+      {tab === "progress" && (
+        <div role="tabpanel" id="panel-progress" aria-labelledby="tab-progress" className="space-y-5">
+      {/* ------------------------------ momentum row ------------------------------ */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <DailyGoal minutesToday={minutesToday} target={profile?.daily_study_minutes ?? 180} streak={streak} daysLeft={daysLeft} />
+        <Card className="p-4">
+          <p className="eyebrow">Momentum</p>
+          <div className="mt-2">
+            <XpBar level={level} />
+          </div>
+          <div className="mt-3">
+            <BadgeShelf badges={badges} limit={3} />
+          </div>
+        </Card>
+        {diagnostic ? (
+          <Card className="p-4">
+            <p className="eyebrow">Readiness check</p>
+            <div className="mt-1 flex items-baseline gap-2">
+              <p className="font-display text-3xl font-semibold leading-none text-ink">{diagnostic.score}%</p>
+              <Badge tone={diagnostic.score >= 78 ? "brand" : diagnostic.score >= 60 ? "ochre" : "rose"}>{diagnostic.level.name}</Badge>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+              Taken {shortDate(diagnostic.takenAt.slice(0, 10))} · {diagnostic.correct}/{diagnostic.itemCount} correct · band{" "}
+              {diagnostic.band.low}–{diagnostic.band.high}%
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Link href="/diagnostic" className="inline-flex min-h-6 items-center text-[11.5px] font-semibold text-brand hover:underline">
+                See the full report
+              </Link>
+              <Link href="/planner" className="inline-flex min-h-6 items-center text-[11.5px] font-semibold text-ink-soft hover:underline">
+                Rebuild the plan
+              </Link>
+            </div>
+          </Card>
+        ) : (
+          <DiagnosticPrompt compact />
+        )}
+        <LevelLadder level={level} />
       </div>
 
       {/* --------------------------- activity + weak spots --------------------------- */}
@@ -588,6 +625,12 @@ export default function DashboardPage() {
         </Card>
       </div>
 
+        {/* --------------------------- records + league --------------------------- */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <RecordList rows={records} />
+          <LeagueCard compare={compare} />
+        </div>
+
       {/* ------------------------------- recent -------------------------------- */}
       <div className="grid gap-4 sm:grid-cols-3">
         <Link href="/tests" className="card flex items-center gap-3 p-4 hover:border-brand/30">
@@ -612,6 +655,58 @@ export default function DashboardPage() {
           </div>
         </Link>
       </div>
+        </div>
+      )}
+      {tab === "subjects" && (
+        <div role="tabpanel" id="panel-subjects" aria-labelledby="tab-subjects" className="space-y-5">
+      {/* ------------------------------- subjects ------------------------------- */}
+      <div>
+        <SectionHeader
+          eyebrow="Curriculum"
+          title="Subject mastery"
+          subtitle="Weighted by board marks. Open any subject to see chapter-level evidence."
+          action={
+            <Link href="/learn" className="btn-secondary !py-2 text-xs">
+              <BookOpen className="h-3.5 w-3.5" /> All subjects
+            </Link>
+          }
+        />
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {selectedSubjects.map((p) => {
+            const s = SUBJECT_BY_CODE[p.code];
+            const subStats = Object.values(stats).filter((st) => st.chapter.subject === p.code);
+            const done = subStats.filter((st) => st.completed).length;
+            const next = subStats.find((st) => !st.completed);
+            const band = predictedBand(p.score, p.code);
+            return (
+              <Link key={p.code} href={`/learn/${p.code.toLowerCase()}`} className="group card p-4 transition hover:border-brand/30 hover:shadow-float">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-[16px] font-semibold text-ink">{s.name}</p>
+                    <p className="mt-0.5 text-[10.5px] text-muted">
+                      {s.cbseCode} · {s.marks.theory} marks theory
+                    </p>
+                  </div>
+                  <Ring value={p.score} size={46} stroke={5} label={<span className="font-display text-[13px] font-semibold">{p.score}</span>} />
+                </div>
+                <div className="mt-3 flex items-center justify-between text-[10.5px] text-muted">
+                  <span>{done}/{p.total} chapters</span>
+                  <span>Projected {band.band}</span>
+                </div>
+                <Progress value={p.score} className="mt-2" tone={p.score >= 70 ? "brand" : p.score >= 40 ? "ochre" : "rose"} />
+                {next && (
+                  <p className="mt-2.5 flex items-center gap-1 truncate text-[11px] font-medium text-ink-soft">
+                    Next: <span className="truncate">{next.chapter.title}</span>
+                  </p>
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+        </div>
+      )}
     </div>
   );
 }
