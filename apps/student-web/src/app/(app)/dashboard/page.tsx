@@ -36,7 +36,7 @@ import {
   weekCompare,
 } from "@/lib/progress";
 import { JourneyPath } from "@/components/journey";
-import { BadgeShelf, DailyGoal, DiagnosticPrompt, LeagueCard, LevelLadder, QuestBoard, RecordList, StreakStrip, XpBar } from "@/components/gamification";
+import { BadgeGrid, BadgeShelf, DailyGoal, DiagnosticPrompt, LeagueCard, LevelLadder, QuestBoard, RecordList, StreakStrip, XpBar } from "@/components/gamification";
 import { BarChart, CHART_COLORS, SubjectBars } from "@/components/charts";
 import { Badge, Card, Progress, Ring, SectionHeader, Skeleton, Stat } from "@/components/ui";
 
@@ -50,6 +50,7 @@ const Markdown = dynamic(() => import("@/components/markdown"), {
 export default function DashboardPage() {
   const router = useRouter();
   const {
+    status,
     profile,
     subjects,
     stats,
@@ -67,6 +68,7 @@ export default function DashboardPage() {
     lessonState,
     sessions,
     cards,
+    toast,
   } = useStudent();
 
   const [briefing, setBriefing] = useState<string | null>(null);
@@ -208,6 +210,16 @@ export default function DashboardPage() {
     [sessions, attempts, mocks]
   );
   const compare = useMemo(() => weekCompare(weekly), [weekly]);
+
+  useEffect(() => {
+    if (status !== "ready") return;
+    const key = "artha.level.seen";
+    const stored = window.localStorage.getItem(key);
+    if (stored !== null && level.index > Number(stored)) {
+      toast(`Level up — ${level.name}. ${level.blurb}`);
+    }
+    window.localStorage.setItem(key, String(level.index));
+  }, [status, level.index, level.name, level.blurb, toast]);
 
   const nextLesson = nextBest ? lessonFor(nextBest.id) : null;
   const nextHref = nextBest ? `/learn/${nextBest.subject.toLowerCase()}/${nextBest.id}` : "/learn";
@@ -630,6 +642,8 @@ export default function DashboardPage() {
           <RecordList rows={records} />
           <LeagueCard compare={compare} />
         </div>
+
+        <BadgeGrid badges={badges} />
 
       {/* ------------------------------- recent -------------------------------- */}
       <div className="grid gap-4 sm:grid-cols-3">

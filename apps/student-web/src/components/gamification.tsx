@@ -351,3 +351,53 @@ export function LeagueCard({ compare }: { compare: WeekCompare }) {
     </div>
   );
 }
+
+export function BadgeGrid({ badges }: { badges: BadgeDefinition[] }) {
+  const earned = badges.filter((b) => b.earned).length;
+  return (
+    <details className="group rounded-2xl border border-line bg-surface p-4">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
+        <span className="eyebrow">All badges</span>
+        <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-muted">
+          {earned}/{badges.length}
+          <span className="transition-transform group-open:rotate-90" aria-hidden="true">
+            ›
+          </span>
+        </span>
+      </summary>
+
+      <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {badges.map((badge) => (
+          <li
+            key={badge.id}
+            className={cn(
+              "rounded-xl border p-2.5",
+              badge.earned ? "border-brand/30 bg-brand-soft/40" : "border-line bg-paper/50"
+            )}
+          >
+            <div className="flex items-start gap-2">
+              <span
+                className={cn(
+                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
+                  badge.earned ? "bg-brand text-paper" : "bg-paper-deep text-muted"
+                )}
+                aria-hidden="true"
+              >
+                {BADGE_ICON[badge.icon]}
+              </span>
+              <div className="min-w-0">
+                <p className={cn("truncate text-[11.5px] font-semibold", badge.earned ? "text-brand" : "text-ink")}>{badge.label}</p>
+                <p className="mt-0.5 text-[10px] leading-snug text-muted">{badge.earned ? "Earned" : badge.remaining}</p>
+              </div>
+            </div>
+            {!badge.earned && (
+              <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-paper-deep">
+                <div className="h-full rounded-full bg-ochre" style={{ width: `${badge.progress}%` }} />
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
