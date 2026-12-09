@@ -146,7 +146,8 @@ test.describe("dashboard", () => {
 
     // All ten destinations, under the three intents.
     for (const heading of ["Study", "Practice", "Insight"]) {
-      await expect(drawer.getByText(heading, { exact: true })).toBeVisible();
+      // "Practice" is both a group heading and a link inside it, so take the first match.
+      await expect(drawer.getByText(heading, { exact: true }).first()).toBeVisible();
     }
     await expect(drawer.getByRole("link", { name: "Roadmap" })).toBeVisible();
 
