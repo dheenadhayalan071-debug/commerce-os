@@ -7,6 +7,7 @@ import {
   BookOpen,
   Brain,
   CalendarDays,
+  ChevronDown,
   ClipboardList,
   Clock,
   Flame,
@@ -34,18 +35,47 @@ import { QUESTIONS } from "@/content/questions";
 import { cn, formatClock, formatMinutes } from "@/lib/utils";
 import { Avatar } from "@/components/ui";
 
-export const NAV_ITEMS = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/diagnostic", label: "Readiness check", icon: Gauge },
-  { href: "/roadmap", label: "Roadmap", icon: MapIcon },
-  { href: "/learn", label: "Learn", icon: BookOpen },
-  { href: "/practice", label: "Practice", icon: Brain },
-  { href: "/tests", label: "Mock Tests", icon: ClipboardList },
-  { href: "/planner", label: "Planner", icon: CalendarDays },
-  { href: "/tutor", label: "AI Tutor", icon: Sparkles },
-  { href: "/analytics", label: "Analytics", icon: LineChart },
-  { href: "/resources", label: "Library", icon: LibraryBig },
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  blurb: string;
+}
+
+/**
+ * Ten destinations is what the product has; ten buttons in a header is what breaks it.
+ * They are grouped into three intents a student actually holds in their head, and the
+ * group is what the header shows.
+ */
+export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+  {
+    label: "Study",
+    items: [
+      { href: "/dashboard", label: "Home", icon: LayoutDashboard, blurb: "Today, at a glance" },
+      { href: "/roadmap", label: "Roadmap", icon: MapIcon, blurb: "The plan, day by day" },
+      { href: "/learn", label: "Learn", icon: BookOpen, blurb: "Chapters, lessons, notes" },
+      { href: "/planner", label: "Planner", icon: CalendarDays, blurb: "Blocks and calendar" },
+    ],
+  },
+  {
+    label: "Practice",
+    items: [
+      { href: "/practice", label: "Practice", icon: Brain, blurb: "Questions and flashcards" },
+      { href: "/tests", label: "Mock tests", icon: ClipboardList, blurb: "Timed papers, real marking" },
+      { href: "/diagnostic", label: "Readiness check", icon: Gauge, blurb: "Where you actually stand" },
+    ],
+  },
+  {
+    label: "Insight",
+    items: [
+      { href: "/analytics", label: "Analytics", icon: LineChart, blurb: "Accuracy, gaps, trends" },
+      { href: "/tutor", label: "AI tutor", icon: Sparkles, blurb: "Ask about any chapter" },
+      { href: "/resources", label: "Library", icon: LibraryBig, blurb: "Papers, notes, syllabus" },
+    ],
+  },
 ];
+
+export const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((group) => group.items);
 
 const MOBILE_ITEMS = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
@@ -54,6 +84,87 @@ const MOBILE_ITEMS = [
   { href: "/practice", label: "Practice", icon: Brain },
   { href: "/tutor", label: "Tutor", icon: Sparkles },
 ];
+
+function NavMenus() {
+  const pathname = usePathname();
+  const [open, setOpen] = useState<string | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => setOpen(null), [pathname]);
+
+  useEffect(() => {
+    const onDoc = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(null);
+    };
+    document.addEventListener("mousedown", onDoc);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
+  const activeGroup = NAV_GROUPS.find((group) => group.items.some((item) => pathname.startsWith(item.href)))?.label;
+
+  return (
+    <div ref={ref} className="ml-3 hidden items-center gap-0.5 lg:flex">
+      {NAV_GROUPS.map((group) => {
+        const isOpen = open === group.label;
+        const isActive = activeGroup === group.label;
+        return (
+          <div key={group.label} className="relative">
+            <button
+              onClick={() => setOpen(isOpen ? null : group.label)}
+              aria-expanded={isOpen}
+              aria-haspopup="menu"
+              className={cn(
+                "flex min-h-10 items-center gap-1 rounded-lg px-3 py-2 text-[12.5px] font-semibold transition",
+                isActive || isOpen ? "bg-surface text-brand shadow-sm ring-1 ring-line" : "text-ink-soft hover:bg-surface/70 hover:text-ink"
+              )}
+            >
+              {group.label}
+              <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", isOpen && "rotate-180")} aria-hidden="true" />
+            </button>
+
+            {isOpen && (
+              <div
+                role="menu"
+                aria-label={group.label}
+                className="absolute left-0 top-11 z-50 w-64 rounded-2xl border border-line bg-surface p-1.5 shadow-float"
+              >
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = pathname.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      role="menuitem"
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex items-start gap-2.5 rounded-xl px-2.5 py-2 transition",
+                        active ? "bg-brand-soft/70" : "hover:bg-paper-deep/60"
+                      )}
+                    >
+                      <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", active ? "text-brand" : "text-muted")} aria-hidden="true" />
+                      <span className="min-w-0">
+                        <span className={cn("block text-[12.5px] font-semibold", active ? "text-brand" : "text-ink")}>{item.label}</span>
+                        <span className="mt-0.5 block text-[10.5px] leading-snug text-muted">{item.blurb}</span>
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 function Brand() {
   return (
@@ -396,6 +507,7 @@ function MobileNav({ onMore }: { onMore: () => void }) {
 }
 
 function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const pathname = usePathname();
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[70] flex items-end bg-ink/40 backdrop-blur-sm md:hidden" onClick={onClose}>
@@ -406,21 +518,40 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          {[...NAV_ITEMS, { href: "/settings", label: "Settings", icon: Settings }].map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={onClose}
-                className="flex flex-col items-center gap-1.5 rounded-xl border border-line bg-paper/60 px-2 py-3 text-[11px] font-semibold text-ink-soft"
-              >
-                <Icon className="h-4 w-4 text-brand" />
-                {item.label}
-              </Link>
-            );
-          })}
+        <div className="max-h-[60vh] space-y-3 overflow-y-auto">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.label}>
+              <p className="px-1 text-[10px] font-bold uppercase tracking-[0.16em] text-muted">{group.label}</p>
+              <div className="mt-1 grid grid-cols-2 gap-2">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = pathname.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={onClose}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-12 items-center gap-2 rounded-xl border px-2.5 py-2 text-[11.5px] font-semibold",
+                        active ? "border-brand/35 bg-brand-soft/60 text-brand" : "border-line bg-paper/60 text-ink-soft"
+                      )}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="min-w-0 truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          <Link
+            href="/settings"
+            onClick={onClose}
+            className="flex min-h-12 items-center gap-2 rounded-xl border border-line bg-paper/60 px-2.5 py-2 text-[11.5px] font-semibold text-ink-soft"
+          >
+            <Settings className="h-4 w-4 shrink-0" aria-hidden="true" /> Settings
+          </Link>
         </div>
       </div>
     </div>
@@ -456,7 +587,6 @@ function Toasts() {
 }
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
   const { profile, streak, minutesToday, preview, exitPreview, loadError, dismissLoadError } = useStudent();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -485,26 +615,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-3 px-3 sm:px-6">
           <Brand />
 
-          <nav aria-label="Sections" className="ml-4 hidden items-center gap-0.5 lg:flex">
-            {NAV_ITEMS.map((item) => {
-              const active = pathname.startsWith(item.href);
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[12.5px] font-semibold transition",
-                    active ? "bg-surface text-brand shadow-sm ring-1 ring-line" : "text-ink-soft hover:bg-surface/70 hover:text-ink"
-                  )}
-                >
-                  <Icon className="h-4 w-4" />
-                  <span className="hidden xl:inline">{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
+          <NavMenus />
 
           <div className="ml-auto flex items-center gap-1.5">
             <span className="hidden items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-ink-soft sm:flex">
