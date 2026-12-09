@@ -110,6 +110,15 @@ test.describe("readiness check", () => {
   });
 });
 
+test.describe("home", () => {
+  test("a returning student lands on the path, not the dashboard", async ({ page }) => {
+    await seedPreview(page);
+    await page.goto("/");
+    await page.waitForURL("**/roadmap", { timeout: 20_000 });
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/days to/i);
+  });
+});
+
 test.describe("dashboard", () => {
   test("sections are behind tabs, not stacked on one page", async ({ page }) => {
     await seedPreview(page);
@@ -185,10 +194,19 @@ test.describe("set-up journey", () => {
     // Step through the runway and the name, then launch the check.
     await page.getByRole("button", { name: /next: your runway/i }).click();
     await page.getByRole("button", { name: /next: your name/i }).click();
-    await page.getByRole("button", { name: /start my readiness check/i }).click();
+    await page.getByRole("button", { name: /open my roadmap/i }).click();
 
+    // The path is home now, and it says what it was built from.
+    await page.waitForURL("**/roadmap", { timeout: 20_000 });
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/days to/i);
+    await expect(page.getByText(/follows the syllabus, not your gaps/i)).toBeVisible();
+  });
+
+  test("the check is still one tap away from the path", async ({ page }) => {
+    await seedPreview(page, { onboarded: false });
+    await page.goto("/onboarding");
+    await page.getByRole("button", { name: /take the readiness check first/i }).click();
     await page.waitForURL("**/diagnostic", { timeout: 20_000 });
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/level/i);
-    await expect(page.getByText(/change subjects/i)).toBeVisible();
   });
 });

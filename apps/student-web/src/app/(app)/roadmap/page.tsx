@@ -10,6 +10,7 @@ import {
   ChevronRight,
   ClipboardList,
   Coffee,
+  Compass,
   FileText,
   Flame,
   Layers,
@@ -21,6 +22,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useStudent, type StudyTask } from "@/lib/store";
+import { latestDiagnostic } from "@/lib/diagnostic";
 import { CHAPTERS_BY_ID } from "@/content/chapters";
 import { SUBJECT_BY_CODE } from "@/content/subjects";
 import {
@@ -87,9 +89,11 @@ export default function RoadmapPage() {
     toggleTask,
     syncRoadmap,
     toast,
+    exams,
   } = useStudent();
 
   const today = todayKey();
+  const diagnostic = useMemo(() => latestDiagnostic(exams), [exams]);
   const examDate = profile?.exam_date ?? "2027-02-16";
   const dailyMinutes = profile?.daily_study_minutes ?? 180;
   const subjectCodes = useMemo(
@@ -294,6 +298,20 @@ export default function RoadmapPage() {
           </span>
         </div>
       </div>
+
+      {/* This is the home screen now, so it has to be honest about what it is built on. */}
+      {!diagnostic && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-ochre/30 bg-ochre-soft/70 px-4 py-3">
+          <Compass className="h-4 w-4 shrink-0 text-ochre" aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-[12px] leading-relaxed text-ink-soft">
+            This plan follows the syllabus, not your gaps. A 20-minute check reorders it around the marks you actually
+            miss.
+          </p>
+          <Link href="/diagnostic" className="btn-primary !py-2 text-xs">
+            Take the check
+          </Link>
+        </div>
+      )}
 
       {/* missed-day banner */}
       {missedDays > 0 && (

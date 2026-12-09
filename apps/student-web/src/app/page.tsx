@@ -57,7 +57,7 @@ export default function LandingPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (status === "ready") router.replace("/dashboard");
+    if (status === "ready") router.replace("/roadmap");
   }, [status, router]);
 
   const submit = async (e: React.FormEvent) => {

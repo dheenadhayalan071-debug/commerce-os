@@ -14,7 +14,7 @@ export default function AuthCallbackPage() {
     const finish = () => {
       if (done) return;
       done = true;
-      router.replace("/dashboard");
+      router.replace("/roadmap");
     };
 
     supabase.auth.getSession().then(({ data }) => {

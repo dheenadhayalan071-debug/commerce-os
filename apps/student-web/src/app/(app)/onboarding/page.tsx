@@ -10,8 +10,8 @@ import {
   Check,
   Clock,
   Gauge,
+  Map as MapIcon,
   Sparkles,
-  Target,
   Timer,
   Wand2,
 } from "lucide-react";
@@ -163,8 +163,8 @@ export default function OnboardingPage() {
         });
         if (thenGo) router.push("/diagnostic");
         else {
-          toast("Set-up saved — your plan is ready to build");
-          router.push("/dashboard");
+          toast("Set-up saved — your path is ready");
+          router.push("/roadmap");
         }
       } catch {
         toast("Could not save your set-up yet. Try again in a moment.", "error");
@@ -501,22 +501,22 @@ export default function OnboardingPage() {
 
             <div className="mt-4 flex flex-col gap-2">
               <button
-                onClick={() => save(true)}
+                onClick={() => save(false)}
                 disabled={!ready || saving}
                 className={cn(
                   "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 text-[13.5px] font-bold transition",
                   ready && !saving ? "bg-brand text-paper hover:bg-brand-600" : "cursor-not-allowed bg-paper-deep text-muted"
                 )}
               >
-                {saving ? <Timer className="h-4 w-4 animate-spin" /> : <Gauge className="h-4 w-4" />}
-                {saving ? "Saving…" : "Start my readiness check"}
+                {saving ? <Timer className="h-4 w-4 animate-spin" /> : <MapIcon className="h-4 w-4" />}
+                {saving ? "Saving…" : "Open my roadmap"}
               </button>
               <button
-                onClick={() => save(false)}
+                onClick={() => save(true)}
                 disabled={saving}
                 className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line px-4 text-[12px] font-semibold text-ink-soft transition hover:bg-paper-deep/60"
               >
-                <Target className="h-3.5 w-3.5" /> Save and go to my dashboard
+                <Gauge className="h-3.5 w-3.5" /> Take the readiness check first ({diagnosticSize(summary.count)} questions)
               </button>
             </div>
             <p className="mt-3 text-center text-[10.5px] text-muted">

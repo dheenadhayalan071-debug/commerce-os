@@ -132,6 +132,17 @@ Everything is derived from work actually done — no timers, no rewards for open
 
 `src/lib/progress.ts` holds all of it and is unit-tested (14 tests) without a browser.
 
+## 3c. Home is the path (`/roadmap`)
+
+A student who has finished set-up lands on the day-by-day path, not a dashboard. It opens with
+how many days are left, today's checkpoint and the streak; every later day is a stop on one
+vertical line. If the readiness check has not been taken, a single banner says what the plan is
+built from — the syllabus, not the student's gaps — with one tap to fix that.
+
+`/dashboard` still exists as **Overview** (Today / Path / Progress / Subjects) and is reachable
+from the drawer, the path's links and the brand menu. The rule is simple: the app opens on the
+next thing to do, and everything that is merely informative sits one tap deeper.
+
 ## 4. Readiness diagnostic (`/diagnostic`) — the entry point
 
 Everything else in the app is only as good as the student's answer to "where am I right now?".

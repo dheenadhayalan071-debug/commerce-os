@@ -28,7 +28,7 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
           <button onClick={reset} className="btn-primary !py-2 text-xs">
             Try again
           </button>
-          <Link href="/dashboard" className="btn-secondary !py-2 text-xs">
+          <Link href="/roadmap" className="btn-secondary !py-2 text-xs">
             Back to dashboard
           </Link>
         </div>

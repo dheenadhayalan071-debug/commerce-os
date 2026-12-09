@@ -12,7 +12,7 @@ export default function NotFound() {
           The link may be stale, or the chapter moved. Everything you need is one click away.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Link href="/dashboard" className="btn-primary !py-2.5 text-xs">
+          <Link href="/roadmap" className="btn-primary !py-2.5 text-xs">
             Go to dashboard
           </Link>
           <Link href="/learn" className="btn-secondary !py-2.5 text-xs">

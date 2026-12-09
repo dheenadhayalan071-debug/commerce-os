@@ -49,8 +49,8 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Study",
     items: [
-      { href: "/dashboard", label: "Home", icon: LayoutDashboard, blurb: "Today, at a glance" },
-      { href: "/roadmap", label: "Roadmap", icon: MapIcon, blurb: "The plan, day by day" },
+      { href: "/roadmap", label: "Home", icon: MapIcon, blurb: "The plan, day by day" },
+      { href: "/dashboard", label: "Overview", icon: LayoutDashboard, blurb: "Today, at a glance" },
       { href: "/learn", label: "Learn", icon: BookOpen, blurb: "Chapters, lessons, notes" },
       { href: "/planner", label: "Planner", icon: CalendarDays, blurb: "Blocks and calendar" },
     ],
@@ -220,7 +220,7 @@ function SideNavHost({ open, onClose }: { open: boolean; onClose: () => void }) 
 
 function Brand() {
   return (
-    <Link href="/dashboard" className="group flex min-w-0 items-center gap-2.5">
+    <Link href="/roadmap" className="group flex min-w-0 items-center gap-2.5">
       <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-paper shadow-sm">
         <span className="font-display text-lg font-semibold leading-none">A</span>
         <span className="absolute bottom-1 left-1.5 right-1.5 h-[2px] rounded-full bg-ochre/80" />
