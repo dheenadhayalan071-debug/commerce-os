@@ -214,7 +214,10 @@ export default function OnboardingPage() {
       <section ref={(el) => void (sceneRefs.current[0] = el)} className="relative scroll-mt-28 px-4 py-10 sm:px-6 sm:py-14">
         <div ref={(el) => void (cardRefs.current[0] = el)} className="scene-card w-full will-change-transform">
           <div className="relative">
-            <Aurora className="-inset-x-6 -top-10 bottom-0 h-auto opacity-60" />
+            {/* Clipped to the card: the aurora is decoration, never a reason to pan. */}
+            <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
+              <Aurora className="opacity-60" />
+            </div>
             {/* depth stack */}
             <div aria-hidden="true" className="pointer-events-none absolute right-0 -top-8 hidden [transform-style:preserve-3d] sm:block">
               <div className="h-24 w-40 rotate-6 rounded-2xl border border-line bg-surface/80 shadow-float backdrop-blur-sm [transform:translateZ(-70px)]" />
