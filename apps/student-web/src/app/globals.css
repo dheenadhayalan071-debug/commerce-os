@@ -33,9 +33,12 @@
 
 @layer base {
   html {
+    /* A phone must never pan sideways: any offender is clipped, never scrolled into. */
+    overflow-x: clip;
     -webkit-text-size-adjust: 100%;
   }
   body {
+    overflow-x: clip;
     @apply bg-paper text-ink antialiased;
     font-family: var(--font-sans);
     font-feature-settings: "cv02", "cv03", "cv04", "ss01";
@@ -258,6 +261,9 @@
 .lesson-prose hr {
   border-color: #ece6d9;
   margin: 2rem 0;
+}
+.lesson-prose {
+  overflow-wrap: anywhere;
 }
 .lesson-prose a {
   color: #0b5d46;

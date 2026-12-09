@@ -344,7 +344,7 @@ export default function DashboardPage() {
       </div>
 
       {/* -------------------------------- tab bar -------------------------------- */}
-      <div role="tablist" aria-label="Dashboard sections" className="flex gap-1.5 overflow-x-auto rounded-2xl border border-line bg-surface p-1.5">
+      <div role="tablist" aria-label="Dashboard sections" className="grid grid-cols-4 gap-1.5 rounded-2xl border border-line bg-surface p-1.5">
         {(
           [
             ["today", "Today"],
@@ -361,7 +361,7 @@ export default function DashboardPage() {
             aria-controls={tab === id ? `panel-${id}` : undefined}
             onClick={() => setTab(id)}
             className={cn(
-              "min-h-9 flex-1 whitespace-nowrap rounded-xl px-3 py-1.5 text-[12px] font-semibold transition",
+              "min-h-10 truncate rounded-xl px-2 py-1.5 text-[12px] font-semibold transition",
               tab === id ? "bg-brand text-paper shadow-sm" : "text-ink-soft hover:bg-paper-deep/60"
             )}
           >
@@ -457,7 +457,7 @@ export default function DashboardPage() {
         </Card>
 
         <div className="space-y-4">
-          <Card className="border-brand/15 bg-brand-soft/40 p-5">
+          <Card className="overflow-hidden border-brand/15 bg-brand-soft/40 p-5">
             <div className="flex items-center justify-between">
               <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-brand">
                 <Sparkles className="h-3.5 w-3.5" /> Daily briefing

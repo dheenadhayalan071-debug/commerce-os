@@ -133,18 +133,34 @@ test.describe("dashboard", () => {
     await expect(page.getByText(/subject mastery/i)).toBeVisible();
   });
 
-  test("the header groups ten destinations into three menus", async ({ page }) => {
+  test("navigation lives in a drawer behind the profile button", async ({ page }) => {
     await seedPreview(page);
     await page.goto("/dashboard");
 
-    const study = page.getByRole("button", { name: "Study" });
-    await expect(study).toHaveAttribute("aria-expanded", "false");
-    await study.click();
-    await expect(study).toHaveAttribute("aria-expanded", "true");
-    await expect(page.locator("#menu-Study").getByRole("link", { name: /roadmap/i })).toBeVisible();
+    // No bottom bar eating the screen, and no nav shown before it is asked for.
+    await expect(page.locator('nav[aria-label="Primary"]')).toHaveCount(0);
+
+    await page.getByRole("button", { name: /open menu/i }).click();
+    const drawer = page.getByRole("dialog", { name: "Menu" });
+    await expect(drawer).toBeVisible();
+
+    // All ten destinations, under the three intents.
+    for (const heading of ["Study", "Practice", "Insight"]) {
+      await expect(drawer.getByText(heading, { exact: true })).toBeVisible();
+    }
+    await expect(drawer.getByRole("link", { name: "Roadmap" })).toBeVisible();
 
     await page.keyboard.press("Escape");
-    await expect(study).toHaveAttribute("aria-expanded", "false");
+    await expect(drawer).toHaveCount(0);
+  });
+
+  test("a drawer link navigates and closes the drawer", async ({ page }) => {
+    await seedPreview(page);
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: /open menu/i }).click();
+    await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Roadmap" }).click();
+    await page.waitForURL("**/roadmap");
+    await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);
   });
 });
 
