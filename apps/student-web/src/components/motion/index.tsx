@@ -48,10 +48,10 @@ export function Reveal({
   once?: boolean;
 }) {
   const quiet = useReducedMotion();
-  if (quiet) return <div className={className}>{children}</div>;
+  if (quiet) return <div className={cn("min-w-0", className)}>{children}</div>;
   return (
     <motion.div
-      className={className}
+      className={cn("min-w-0", className)}
       initial={{ opacity: 0, y, filter: `blur(${blur}px)` }}
       whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       viewport={{ once, margin: "-10% 0px -10% 0px" }}

@@ -395,13 +395,13 @@ export default function DashboardPage() {
 
       {/* ------------------------------ mission + AI ------------------------------ */}
       <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
-        <Card className="p-5">
+        <Card className="overflow-hidden p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <p className="eyebrow">Today · {shortDate(todayKey())}</p>
               <h2 className="mt-1 font-display text-xl font-semibold text-ink">Your study plan</h2>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Link href="/roadmap" className="btn-secondary !px-3 !py-2 text-[11.5px]">
                 <Route className="h-3.5 w-3.5" /> Roadmap
               </Link>

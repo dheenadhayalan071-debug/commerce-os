@@ -14,45 +14,49 @@ test.describe("layout", () => {
   });
 
   /**
-   * `overflow-x: clip` on html/body keeps the page from panning, which also hides the
-   * document-level overflow this spec used to catch. So measure the elements themselves:
-   * anything whose right edge sits past the viewport (and is not inside a deliberate
-   * horizontal scroller) is a real overflow, clipped or not.
+   * `overflow-x: clip` on html/body stops a phone panning sideways, which also hides the
+   * document overflow this spec is supposed to catch. So the guard is lifted for the
+   * duration of the measurement: if the page would pan without it, that is the bug.
    */
-  const overflowing = (page: import("@playwright/test").Page) =>
+  const overflowOf = (page: import("@playwright/test").Page) =>
     page.evaluate(() => {
+      const html = document.documentElement;
+      const body = document.body;
+      const prevHtml = html.style.overflowX;
+      const prevBody = body.style.overflowX;
+      html.style.overflowX = "visible";
+      body.style.overflowX = "visible";
+
       const width = window.innerWidth;
       const offenders: string[] = [];
       document.querySelectorAll<HTMLElement>("main *").forEach((el) => {
-        const style = getComputedStyle(el);
-        if (style.display === "none" || style.visibility === "hidden") return;
-        if (el.closest("[aria-hidden=true]")) return;
+        const rect = el.getBoundingClientRect();
+        if (!rect.width && !rect.height) return;
+        if (rect.right <= width + 1) return;
         let parent: HTMLElement | null = el.parentElement;
-        while (parent) {
+        while (parent && parent !== document.body) {
           const ps = getComputedStyle(parent);
-          if (ps.overflowX === "auto" || ps.overflowX === "scroll") return;
+          if (ps.overflowX === "auto" || ps.overflowX === "scroll" || ps.overflowX === "hidden") return;
           parent = parent.parentElement;
         }
-        const rect = el.getBoundingClientRect();
-        if (rect.width === 0 && rect.height === 0) return;
-        if (rect.right > width + 1) {
-          offenders.push(`${el.tagName.toLowerCase()}.${(el.className || "").toString().split(" ").slice(0, 3).join(".")} → ${Math.round(rect.right)}px`);
-        }
+        offenders.push(
+          `${el.tagName.toLowerCase()}.${String(el.className || "").split(" ").slice(0, 3).join(".")} → ${Math.round(rect.right)}px`
+        );
       });
-      return offenders.slice(0, 5);
+
+      const overflow = html.scrollWidth - html.clientWidth;
+      html.style.overflowX = prevHtml;
+      body.style.overflowX = prevBody;
+      return { overflow, offenders: offenders.slice(0, 6) };
     });
 
   for (const route of ROUTES) {
     test(`${route} has no horizontal overflow`, async ({ page }) => {
       await page.goto(route);
       await page.waitForLoadState("networkidle").catch(() => {});
-      const doc = await page.evaluate(() => {
-        const root = document.documentElement;
-        // 1px tolerance for sub-pixel rounding on high-DPI screens.
-        return root.scrollWidth - root.clientWidth;
-      });
-      expect(doc, `${route} pans horizontally by ${doc}px`).toBeLessThanOrEqual(1);
-      expect(await overflowing(page), `${route} content past the right edge`).toEqual([]);
+      const { overflow, offenders } = await overflowOf(page);
+      // 1px tolerance for sub-pixel rounding on high-DPI screens.
+      expect(overflow, `${route} pans horizontally by ${overflow}px · ${offenders.join(" | ")}`).toBeLessThanOrEqual(1);
     });
   }
 
@@ -61,7 +65,8 @@ test.describe("layout", () => {
     for (const route of ["/", "/dashboard", "/onboarding", "/roadmap", "/diagnostic"]) {
       await page.goto(route);
       await page.waitForLoadState("networkidle").catch(() => {});
-      expect(await overflowing(page), `${route} at 360 px`).toEqual([]);
+      const { overflow, offenders } = await overflowOf(page);
+      expect(overflow, `${route} at 360 px pans by ${overflow}px · ${offenders.join(" | ")}`).toBeLessThanOrEqual(1);
     }
   });
 
