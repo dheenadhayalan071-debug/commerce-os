@@ -155,9 +155,9 @@ export default function ChapterPage() {
         <span className="text-ink-soft">Chapter {chapter.no}</span>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
-        <div className="space-y-4">
-          <Card className="p-5 sm:p-6">
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-4">
+          <Card className="min-w-0 p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="max-w-2xl">
                 <div className="flex flex-wrap items-center gap-1.5">

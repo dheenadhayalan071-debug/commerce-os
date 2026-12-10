@@ -21,6 +21,8 @@ const ROUTES = [
   "/diagnostic",
   "/onboarding",
   "/studio",
+  "/learn/bst/bst-financial-markets",
+  "/learn/pol/pol-globalisation",
   "/learn/bst/bst-financial-markets?tab=video",
   "/learn/bst/bst-financial-markets?tab=simulate",
   "/learn/acc/acc-partnership-basics?tab=simulate",
@@ -46,25 +48,34 @@ test.describe("layout", () => {
       html.style.overflowX = "visible";
       body.style.overflowX = "visible";
 
-      // Anything whose own content is wider than its box, tightest overflow first: the
-      // deepest cause is usually the narrowest offender, not the widest symptom.
-      const wide: { el: HTMLElement; delta: number }[] = [];
+      /**
+       * Find the *leaf* that is too wide, not its ancestors. Every ancestor reports the
+       * same overflow, so the useful signal is the element with no wider descendant.
+       */
+      const wide = new Map<HTMLElement, number>();
       document.querySelectorAll<HTMLElement>("body *").forEach((el) => {
         const rect = el.getBoundingClientRect();
         if (!rect.width && !rect.height) return;
         const style = getComputedStyle(el);
-        if (style.position === "fixed") return; // overlays do not pan a page
-        if (style.overflowX === "auto" || style.overflowX === "scroll") return; // a scroller may scroll
+        if (style.position === "fixed") return;
+        if (style.overflowX === "auto" || style.overflowX === "scroll") return;
         if (el.closest(".sr-only")) return;
         const delta = el.scrollWidth - el.clientWidth;
-        if (delta > 2) wide.push({ el, delta });
+        if (delta > 2) wide.set(el, delta);
       });
 
-      wide.sort((a, b) => a.delta - b.delta);
-      const offenders = wide.slice(0, 6).map(({ el, delta }) => {
+      const leaves = [...wide.entries()].filter(([el, delta]) => {
+        for (const [other, otherDelta] of wide) {
+          if (other !== el && el.contains(other) && otherDelta >= delta) return false;
+        }
+        return true;
+      });
+
+      leaves.sort((a, b) => b[1] - a[1]);
+      const offenders = leaves.slice(0, 6).map(([el, delta]) => {
         const tag = el.tagName.toLowerCase();
         const cls = String(el.className || "").split(" ").filter(Boolean).slice(0, 3).join(".");
-        const text = (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 32);
+        const text = (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
         return `${tag}.${cls} +${delta}px "${text}"`;
       });
 
@@ -93,7 +104,9 @@ test.describe("layout", () => {
       "/roadmap",
       "/diagnostic",
       "/studio",
-      "/learn/bst/bst-financial-markets?tab=video",
+      "/learn/bst/bst-financial-markets",
+  "/learn/pol/pol-globalisation",
+  "/learn/bst/bst-financial-markets?tab=video",
       "/learn/bst/bst-financial-markets?tab=simulate",
     ]) {
       await page.goto(route);
