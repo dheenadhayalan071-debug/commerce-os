@@ -250,8 +250,17 @@ all five simulators · chapter tabs + `/studio` · downloadable WebM.**
 
 **Verified:** 136 unit tests (35 new: 13 exchange, 5 market, 6 loan, 4 budget, 7 compiler),
 `tsc` clean, eslint 0 errors, `next build` green, bundle budget **OK** (`/studio` 152 kB,
-chapter route 227 kB), Playwright 79 specs including overflow at 412 px and 360 px for
+chapter route 227 kB), Playwright **83** specs including overflow at 412 px and 360 px for
 `/studio` and both new chapter tabs.
+
+**Two bugs the new tests found, both real**
+
+1. The chapter page already panned sideways on a 412 px phone — a `1fr 320px` grid whose
+   automatic minimum sizes let one item's min-content set the page's width. It was never
+   caught because chapter routes were not in the overflow spec. Fixed with
+   `minmax(0,1fr)` + `min-w-0`; chapter routes are now measured, on every tab.
+2. White on `emerald-600` is 3.65:1 — below WCAG AA for text at that size. It only surfaced
+   once a simulator page went through axe.
 
 **Not built, and why**
 
