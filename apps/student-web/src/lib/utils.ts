@@ -85,3 +85,22 @@ export function lastNDaysSafe(n: number) {
   }
   return out;
 }
+
+/**
+ * Rupees with Indian grouping (1,00,000 not 100,000), written by hand.
+ * `toLocaleString("en-IN")` depends on the ICU build, and the simulator renders on
+ * both the server and the client — a mismatch there is a hydration error, not a typo.
+ */
+export function formatINR(value: number, digits = 2) {
+  const negative = value < 0;
+  const fixed = Math.abs(value).toFixed(digits);
+  const [whole, fraction] = fixed.split(".");
+  const lastThree = whole.slice(-3);
+  const rest = whole.slice(0, -3);
+  const grouped = rest ? `${rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${lastThree}` : lastThree;
+  return `${negative ? "−" : ""}₹${grouped}${fraction ? `.${fraction}` : ""}`;
+}
+
+export function formatQty(value: number) {
+  return Math.round(value).toString();
+}

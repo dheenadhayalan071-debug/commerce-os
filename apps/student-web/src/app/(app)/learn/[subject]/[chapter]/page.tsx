@@ -14,6 +14,7 @@ import {
   Clock,
   ExternalLink,
   FileText,
+  Clapperboard,
   Loader2,
   NotebookPen,
   Sparkles,
@@ -27,6 +28,8 @@ import { lessonFor } from "@/content/lessons";
 import { questionsForChapter } from "@/content/questions";
 import { ALL_CARDS } from "@/content/flashcards";
 import { Badge, Card, Progress, Ring } from "@/components/ui";
+import { simForChapter } from "@/content/sims";
+import { compileExplainer } from "@/lib/video/scenes";
 
 import { cn } from "@/lib/utils";
 
@@ -35,7 +38,17 @@ const Markdown = dynamic(() => import("@/components/markdown"), {
   loading: () => <div className="h-24 animate-pulse rounded-xl bg-paper-deep/60" aria-hidden="true" />,
 });
 
-type Tab = "lesson" | "points" | "formulas" | "notes" | "practice";
+const Explainer = dynamic(() => import("@/components/video/Explainer"), {
+  ssr: false,
+  loading: () => <div className="h-56 animate-pulse rounded-xl bg-paper-deep/60" aria-hidden="true" />,
+});
+
+const SimHost = dynamic(() => import("@/components/sim/SimHost"), {
+  ssr: false,
+  loading: () => <div className="h-48 animate-pulse rounded-xl bg-paper-deep/60" aria-hidden="true" />,
+});
+
+type Tab = "lesson" | "video" | "simulate" | "points" | "formulas" | "notes" | "practice";
 
 export default function ChapterPage() {
   const params = useParams<{ subject: string; chapter: string }>();
@@ -56,6 +69,10 @@ export default function ChapterPage() {
   } = useStudent();
   const [tab, setTab] = useState<Tab>("lesson");
   const [noteDraft, setNoteDraft] = useState("");
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    if (requested === "video" || requested === "simulate") setTab(requested);
+  }, []);
   const [noteStatus, setNoteStatus] = useState<"idle" | "saving" | "saved">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -89,6 +106,19 @@ export default function ChapterPage() {
     }, 900);
   };
 
+  // Compiled once per chapter — the player restarts its clock whenever this identity
+  // changes, so a fresh object on every render would be a permanent re-render loop.
+  const script = useMemo(() => {
+    if (!chapter) return null;
+    const meta = SUBJECT_BY_CODE[chapter.subject];
+    return compileExplainer(chapter, {
+      lesson: lessonFor(chapter.id),
+      question: questionsForChapter(chapter.id)[0] ?? null,
+      subjectName: meta?.name,
+      accent: meta?.accent,
+    });
+  }, [chapter]);
+
   if (!chapter || !subject) {
     return (
       <Card className="p-8 text-center">
@@ -103,8 +133,12 @@ export default function ChapterPage() {
     router.push("/tutor");
   };
 
+  const sim = chapter ? simForChapter(chapter.id) : null;
+
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: "lesson", label: "Lesson" },
+    { id: "video", label: "Video" },
+    ...(sim ? [{ id: "simulate" as Tab, label: "Simulate" }] : []),
     { id: "points", label: "Key points" },
     { id: "formulas", label: "Formulas", count: chapter.formulas?.length },
     { id: "notes", label: "My notes" },
@@ -315,6 +349,27 @@ export default function ChapterPage() {
                 </p>
               </div>
             )}
+
+            {tab === "video" &&
+              (script ? (
+                <div className="space-y-3">
+                  <div className="flex items-start gap-2">
+                    <Clapperboard className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                    <div>
+                      <p className="eyebrow">Explainer</p>
+                      <p className="mt-0.5 text-[12px] leading-relaxed text-ink-soft">
+                        Built from this chapter&apos;s own key points, formulas and traps — so it can be checked
+                        against the page beside you. Edit the chapter and the video is corrected.
+                      </p>
+                    </div>
+                  </div>
+                  <Explainer script={script} />
+                </div>
+              ) : (
+                <p className="text-[12.5px] text-muted">This chapter does not compile into an explainer.</p>
+              ))}
+
+            {tab === "simulate" && sim && <SimHost sim={sim} />}
 
             {tab === "practice" && (
               <div>

@@ -6,7 +6,26 @@ import { seedPreview } from "./preview";
  * and the desktop project; the assertions are viewport-agnostic.
  */
 
-const ROUTES = ["/", "/dashboard", "/learn", "/practice", "/tests", "/planner", "/roadmap", "/analytics", "/resources", "/settings", "/tutor", "/diagnostic", "/onboarding"];
+const ROUTES = [
+  "/",
+  "/dashboard",
+  "/learn",
+  "/practice",
+  "/tests",
+  "/planner",
+  "/roadmap",
+  "/analytics",
+  "/resources",
+  "/settings",
+  "/tutor",
+  "/diagnostic",
+  "/onboarding",
+  "/studio",
+  "/learn/bst/bst-financial-markets?tab=video",
+  "/learn/bst/bst-financial-markets?tab=simulate",
+  "/learn/acc/acc-partnership-basics?tab=simulate",
+  "/learn/eco/eco-budget?tab=simulate",
+];
 
 test.describe("layout", () => {
   test.beforeEach(async ({ page }) => {
@@ -62,7 +81,16 @@ test.describe("layout", () => {
 
   test("a 360 px phone still gets no sideways content", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
-    for (const route of ["/", "/dashboard", "/onboarding", "/roadmap", "/diagnostic"]) {
+    for (const route of [
+      "/",
+      "/dashboard",
+      "/onboarding",
+      "/roadmap",
+      "/diagnostic",
+      "/studio",
+      "/learn/bst/bst-financial-markets?tab=video",
+      "/learn/bst/bst-financial-markets?tab=simulate",
+    ]) {
       await page.goto(route);
       await page.waitForLoadState("networkidle").catch(() => {});
       const { overflow, offenders } = await overflowOf(page);

@@ -175,6 +175,34 @@ resolution capped at 1.5 DPR; stops while off-screen or when the tab is hidden; 
 context on unmount. If WebGL is missing it renders nothing and the CSS aurora behind it is the
 background.
 
+### 3e. Explainer studio and simulators
+
+**The explainer is a compiler, not a model.** `src/lib/video/scenes.ts` turns a chapter's own
+`summary`, `keyPoints`, `formulas`, `traps` and one worked question into 6–9 timed scenes. A
+renderer paints them to a canvas; `speechSynthesis` narrates; `MediaRecorder` records the canvas to
+a downloadable `.webm`. Nothing leaves the browser, nothing costs money per video, and every
+sentence on screen is a sentence the chapter already contains — which is why a wrong fact is fixed
+by editing the chapter, not by regenerating a clip.
+
+Limits, stated plainly: there is no text-to-video model connected, so this is motion graphics
+rather than generated footage; device voices vary (some iPhones lack an English-India voice, and
+the player falls back to captions); iOS Safari records WebM only partially, so the download button
+disables itself rather than failing silently.
+
+**The simulators are engines, not animations of engines.** Each lives in `src/lib/sim/` as pure,
+deterministic, unit-tested TypeScript, and is dynamically imported so no other route pays for it:
+
+| Engine | Chapter | What it actually computes |
+| --- | --- | --- |
+| `exchange.ts` | BST · Financial Markets | limit order book, price-time priority, partial fills, price improvement, ±10% circuits, T+1 settlement, avg cost and realised P&L |
+| `market.ts` | ECO · Rural Development | Qd/Qs, equilibrium, surplus vs shortage, tax incidence (the price-floor case behind MSP) |
+| `loan.ts` | BST · Financial Management | EMI, full amortisation schedule, cumulative crossover |
+| `budget.ts` | ECO · Government Budget | head-wise multipliers, deficit, crowding out |
+| ledger drill | ACC · Partnership | debit/credit posting against the P&L Appropriation Account |
+
+They appear as a `Simulate` tab **only** on the five chapters that have one, and every engine is
+covered by tests to the paisa (`src/lib/sim/*.test.ts`).
+
 **Cost, measured:** +45–55 kB gzipped on each route that imports the module. The budget gate was
 raised deliberately to match (`scripts/check-bundle-budget.mjs`), route by route, and routes that
 do not import motion keep the old ceiling.
