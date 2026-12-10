@@ -149,8 +149,8 @@ export default function ExchangeSim() {
                   "flex-1 rounded-md px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide transition",
                   side === s
                     ? s === "buy"
-                      ? "bg-emerald-600 text-white"
-                      : "bg-rose-600 text-white"
+                      ? "bg-emerald-700 text-white"
+                      : "bg-rose-700 text-white"
                     : "text-muted hover:text-ink"
                 )}
               >
@@ -183,7 +183,7 @@ export default function ExchangeSim() {
                 value={price}
                 disabled={type === "market"}
                 onChange={(e) => setPrice(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-line bg-paper px-2 py-1.5 font-mono text-[12.5px] tabular-nums text-ink outline-none focus:border-brand/50 disabled:opacity-40"
+                className="mt-1 w-full min-w-0 rounded-lg border border-line bg-paper px-2 py-1.5 font-mono text-[12.5px] tabular-nums text-ink outline-none focus:border-brand/50 disabled:opacity-40"
               />
             </label>
             <label className="text-[10px] font-semibold uppercase tracking-wide text-muted">
@@ -194,7 +194,7 @@ export default function ExchangeSim() {
                 min="1"
                 value={qty}
                 onChange={(e) => setQty(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-line bg-paper px-2 py-1.5 font-mono text-[12.5px] tabular-nums text-ink outline-none focus:border-brand/50"
+                className="mt-1 w-full min-w-0 rounded-lg border border-line bg-paper px-2 py-1.5 font-mono text-[12.5px] tabular-nums text-ink outline-none focus:border-brand/50"
               />
             </label>
           </div>

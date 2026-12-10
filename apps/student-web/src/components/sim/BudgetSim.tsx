@@ -57,7 +57,7 @@ export default function BudgetSim() {
                   value={value}
                   aria-label={head.label}
                   onChange={(e) => touch({ ...alloc, [head.id]: Number(e.target.value) })}
-                  className="mt-0.5 w-full accent-[var(--brand,#0b5d46)]"
+                  className="mt-0.5 w-full min-w-0 accent-[var(--brand,#0b5d46)]"
                 />
                 <p className="text-[9.5px] text-muted">
                   ×{head.multiplier} — {head.note}

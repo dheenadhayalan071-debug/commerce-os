@@ -49,7 +49,7 @@ export default function MarketPit() {
           step={1}
           value={price}
           onChange={(e) => setAndCheck(Number(e.target.value))}
-          className="mt-1 w-full accent-[var(--brand,#0b5d46)]"
+          className="mt-1 w-full min-w-0 accent-[var(--brand,#0b5d46)]"
         />
 
         <div className="mt-3 space-y-2">

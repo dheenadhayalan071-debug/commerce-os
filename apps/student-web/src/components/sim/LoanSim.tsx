@@ -146,7 +146,7 @@ function Slider({
         step={step}
         value={raw}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-1 w-full accent-[var(--brand,#0b5d46)]"
+        className="mt-1 w-full min-w-0 accent-[var(--brand,#0b5d46)]"
         aria-label={label}
       />
     </div>

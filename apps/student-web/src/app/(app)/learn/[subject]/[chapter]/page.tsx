@@ -217,7 +217,7 @@ export default function ChapterPage() {
             </div>
           </Card>
 
-          <div className="flex gap-1 overflow-x-auto rounded-xl border border-line bg-paper-deep/50 p-1">
+          <div className="flex w-full max-w-full gap-1 overflow-x-auto rounded-xl border border-line bg-paper-deep/50 p-1">
             {tabs.map((t) => (
               <button
                 key={t.id}
@@ -233,7 +233,7 @@ export default function ChapterPage() {
             ))}
           </div>
 
-          <Card className="p-5 sm:p-7">
+          <Card className="min-w-0 p-5 sm:p-7">
             {tab === "lesson" &&
               (lesson ? (
                 <Markdown>{lesson.markdown}</Markdown>

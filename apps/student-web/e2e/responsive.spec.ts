@@ -46,41 +46,32 @@ test.describe("layout", () => {
       html.style.overflowX = "visible";
       body.style.overflowX = "visible";
 
-      const width = window.innerWidth;
-      const describe = (el: Element) => {
-        const tag = el.tagName.toLowerCase();
-        const cls = String((el as HTMLElement).className || "")
-          .split(" ")
-          .filter(Boolean)
-          .slice(0, 4)
-          .join(".");
-        return `${tag}${cls ? `.${cls}` : ""}`;
-      };
-
-      // Anything whose own content is wider than its box. A scroll container is
-      // allowed to do this; a card is not.
-      const selfWide: string[] = [];
-      const pastTheEdge: string[] = [];
+      // Anything whose own content is wider than its box, tightest overflow first: the
+      // deepest cause is usually the narrowest offender, not the widest symptom.
+      const wide: { el: HTMLElement; delta: number }[] = [];
       document.querySelectorAll<HTMLElement>("body *").forEach((el) => {
         const rect = el.getBoundingClientRect();
         if (!rect.width && !rect.height) return;
         const style = getComputedStyle(el);
         if (style.position === "fixed") return; // overlays do not pan a page
-        if (el.scrollWidth > el.clientWidth + 2 && style.overflowX !== "auto" && style.overflowX !== "scroll") {
-          selfWide.push(`${describe(el)} ${el.scrollWidth}px in ${el.clientWidth}px`);
-        }
-        if (rect.right > width + 1 && style.overflowX !== "auto" && style.overflowX !== "scroll") {
-          pastTheEdge.push(`${describe(el)} right ${Math.round(rect.right)}`);
-        }
+        if (style.overflowX === "auto" || style.overflowX === "scroll") return; // a scroller may scroll
+        if (el.closest(".sr-only")) return;
+        const delta = el.scrollWidth - el.clientWidth;
+        if (delta > 2) wide.push({ el, delta });
+      });
+
+      wide.sort((a, b) => a.delta - b.delta);
+      const offenders = wide.slice(0, 6).map(({ el, delta }) => {
+        const tag = el.tagName.toLowerCase();
+        const cls = String(el.className || "").split(" ").filter(Boolean).slice(0, 3).join(".");
+        const text = (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 32);
+        return `${tag}.${cls} +${delta}px "${text}"`;
       });
 
       const overflow = html.scrollWidth - html.clientWidth;
       html.style.overflowX = prevHtml;
       body.style.overflowX = prevBody;
-      return {
-        overflow,
-        offenders: [...pastTheEdge.slice(0, 5), ...selfWide.slice(0, 5)],
-      };
+      return { overflow, offenders };
     });
 
   for (const route of ROUTES) {

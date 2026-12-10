@@ -81,7 +81,7 @@ export default function LedgerDrill() {
           <>
             <p className="mt-2 text-[12.5px] font-medium leading-relaxed text-ink">{entry.narration}</p>
 
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <label className="text-[10px] font-bold uppercase tracking-wider text-muted">
                 Debit
                 <select
@@ -90,7 +90,7 @@ export default function LedgerDrill() {
                     setDebit(e.target.value);
                     setChecked(null);
                   }}
-                  className="mt-1 w-full rounded-lg border border-line bg-paper px-2 py-1.5 text-[12px] font-medium text-ink outline-none focus:border-brand/50"
+                  className="mt-1 w-full min-w-0 rounded-lg border border-line bg-paper px-2 py-1.5 text-[12px] font-medium text-ink outline-none focus:border-brand/50"
                 >
                   <option value="">Choose an account…</option>
                   {LEDGER_ACCOUNTS.map((a) => (
@@ -108,7 +108,7 @@ export default function LedgerDrill() {
                     setCredit(e.target.value);
                     setChecked(null);
                   }}
-                  className="mt-1 w-full rounded-lg border border-line bg-paper px-2 py-1.5 text-[12px] font-medium text-ink outline-none focus:border-brand/50"
+                  className="mt-1 w-full min-w-0 rounded-lg border border-line bg-paper px-2 py-1.5 text-[12px] font-medium text-ink outline-none focus:border-brand/50"
                 >
                   <option value="">Choose an account…</option>
                   {LEDGER_ACCOUNTS.map((a) => (
