@@ -72,8 +72,9 @@ test.describe("simulators", () => {
     await page.goto("/learn/bst/bst-financial-markets?tab=simulate");
     await expect(page.getByText(/order book/i).first()).toBeVisible();
 
+    await page.getByRole("button", { name: /^market$/i }).click();
     await page.getByLabel("Quantity").fill("10");
-    await page.getByRole("button", { name: /place buy order/i }).click();
+    await page.getByRole("button", { name: /buy at market/i }).click();
 
     // A fill must report a price…
     await expect(page.getByText(/share\(s\) at an average of/i)).toBeVisible();

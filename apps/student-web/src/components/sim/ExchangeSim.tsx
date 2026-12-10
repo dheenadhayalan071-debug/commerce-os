@@ -15,7 +15,7 @@ export default function ExchangeSim() {
   const [snap, setSnap] = useState(() => engine.snapshot());
   const [side, setSide] = useState<"buy" | "sell">("buy");
   const [type, setType] = useState<"limit" | "market">("limit");
-  const [price, setPrice] = useState("100.00");
+  const [price, setPrice] = useState("100.40");
   const [qty, setQty] = useState("50");
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [done, setDone] = useState<string[]>([]);
@@ -49,11 +49,12 @@ export default function ExchangeSim() {
 
     setFeedback({
       tone: result.rested || result.reason === "no-liquidity" ? "info" : "ok",
-      text:
-        result.message ??
-        `${filled} share(s) at an average of ${formatINR(avg)}${
-          before && type === "market" && avg > before ? " — above the best ask, so that was slippage." : "."
-        }`,
+      text: !filled
+        ? `No fill yet — your limit sits outside the book, so ${qty} share(s) are resting.`
+        : result.message ??
+          `${filled} share(s) at an average of ${formatINR(avg)}${
+            before && type === "market" && avg > before ? " — above the best ask, so that was slippage." : "."
+          }`,
     });
     setSnap(engine.snapshot());
   };
@@ -219,10 +220,16 @@ export default function ExchangeSim() {
               </button>
             ))}
             <button
-              onClick={() => setPrice(snap.lastPrice.toFixed(2))}
+              onClick={() => snap.bestAsk != null && setPrice(snap.bestAsk.toFixed(2))}
               className="ml-auto rounded-md border border-line px-2 py-1 text-[10px] font-semibold text-muted hover:border-brand/40 hover:text-ink"
             >
-              Last price
+              Best ask
+            </button>
+            <button
+              onClick={() => snap.bestBid != null && setPrice(snap.bestBid.toFixed(2))}
+              className="rounded-md border border-line px-2 py-1 text-[10px] font-semibold text-muted hover:border-brand/40 hover:text-ink"
+            >
+              Best bid
             </button>
           </div>
 

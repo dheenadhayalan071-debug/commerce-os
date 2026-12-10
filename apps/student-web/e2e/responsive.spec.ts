@@ -47,26 +47,40 @@ test.describe("layout", () => {
       body.style.overflowX = "visible";
 
       const width = window.innerWidth;
-      const offenders: string[] = [];
-      document.querySelectorAll<HTMLElement>("main *").forEach((el) => {
+      const describe = (el: Element) => {
+        const tag = el.tagName.toLowerCase();
+        const cls = String((el as HTMLElement).className || "")
+          .split(" ")
+          .filter(Boolean)
+          .slice(0, 4)
+          .join(".");
+        return `${tag}${cls ? `.${cls}` : ""}`;
+      };
+
+      // Anything whose own content is wider than its box. A scroll container is
+      // allowed to do this; a card is not.
+      const selfWide: string[] = [];
+      const pastTheEdge: string[] = [];
+      document.querySelectorAll<HTMLElement>("body *").forEach((el) => {
         const rect = el.getBoundingClientRect();
         if (!rect.width && !rect.height) return;
-        if (rect.right <= width + 1) return;
-        let parent: HTMLElement | null = el.parentElement;
-        while (parent && parent !== document.body) {
-          const ps = getComputedStyle(parent);
-          if (ps.overflowX === "auto" || ps.overflowX === "scroll" || ps.overflowX === "hidden") return;
-          parent = parent.parentElement;
+        const style = getComputedStyle(el);
+        if (style.position === "fixed") return; // overlays do not pan a page
+        if (el.scrollWidth > el.clientWidth + 2 && style.overflowX !== "auto" && style.overflowX !== "scroll") {
+          selfWide.push(`${describe(el)} ${el.scrollWidth}px in ${el.clientWidth}px`);
         }
-        offenders.push(
-          `${el.tagName.toLowerCase()}.${String(el.className || "").split(" ").slice(0, 3).join(".")} → ${Math.round(rect.right)}px`
-        );
+        if (rect.right > width + 1 && style.overflowX !== "auto" && style.overflowX !== "scroll") {
+          pastTheEdge.push(`${describe(el)} right ${Math.round(rect.right)}`);
+        }
       });
 
       const overflow = html.scrollWidth - html.clientWidth;
       html.style.overflowX = prevHtml;
       body.style.overflowX = prevBody;
-      return { overflow, offenders: offenders.slice(0, 6) };
+      return {
+        overflow,
+        offenders: [...pastTheEdge.slice(0, 5), ...selfWide.slice(0, 5)],
+      };
     });
 
   for (const route of ROUTES) {
