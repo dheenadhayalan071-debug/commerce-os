@@ -6,7 +6,28 @@ import { seedPreview } from "./preview";
  * and the desktop project; the assertions are viewport-agnostic.
  */
 
-const ROUTES = ["/", "/dashboard", "/learn", "/practice", "/tests", "/planner", "/roadmap", "/analytics", "/resources", "/settings", "/tutor", "/diagnostic", "/onboarding"];
+const ROUTES = [
+  "/",
+  "/dashboard",
+  "/learn",
+  "/practice",
+  "/tests",
+  "/planner",
+  "/roadmap",
+  "/analytics",
+  "/resources",
+  "/settings",
+  "/tutor",
+  "/diagnostic",
+  "/onboarding",
+  "/studio",
+  "/learn/bst/bst-financial-markets",
+  "/learn/pol/pol-globalisation",
+  "/learn/bst/bst-financial-markets?tab=video",
+  "/learn/bst/bst-financial-markets?tab=simulate",
+  "/learn/acc/acc-partnership-basics?tab=simulate",
+  "/learn/eco/eco-budget?tab=simulate",
+];
 
 test.describe("layout", () => {
   test.beforeEach(async ({ page }) => {
@@ -27,27 +48,41 @@ test.describe("layout", () => {
       html.style.overflowX = "visible";
       body.style.overflowX = "visible";
 
-      const width = window.innerWidth;
-      const offenders: string[] = [];
-      document.querySelectorAll<HTMLElement>("main *").forEach((el) => {
+      /**
+       * Find the *leaf* that is too wide, not its ancestors. Every ancestor reports the
+       * same overflow, so the useful signal is the element with no wider descendant.
+       */
+      const wide = new Map<HTMLElement, number>();
+      document.querySelectorAll<HTMLElement>("body *").forEach((el) => {
         const rect = el.getBoundingClientRect();
         if (!rect.width && !rect.height) return;
-        if (rect.right <= width + 1) return;
-        let parent: HTMLElement | null = el.parentElement;
-        while (parent && parent !== document.body) {
-          const ps = getComputedStyle(parent);
-          if (ps.overflowX === "auto" || ps.overflowX === "scroll" || ps.overflowX === "hidden") return;
-          parent = parent.parentElement;
+        const style = getComputedStyle(el);
+        if (style.position === "fixed") return;
+        if (style.overflowX === "auto" || style.overflowX === "scroll") return;
+        if (el.closest(".sr-only")) return;
+        const delta = el.scrollWidth - el.clientWidth;
+        if (delta > 2) wide.set(el, delta);
+      });
+
+      const leaves = [...wide.entries()].filter(([el, delta]) => {
+        for (const [other, otherDelta] of wide) {
+          if (other !== el && el.contains(other) && otherDelta >= delta) return false;
         }
-        offenders.push(
-          `${el.tagName.toLowerCase()}.${String(el.className || "").split(" ").slice(0, 3).join(".")} → ${Math.round(rect.right)}px`
-        );
+        return true;
+      });
+
+      leaves.sort((a, b) => b[1] - a[1]);
+      const offenders = leaves.slice(0, 6).map(([el, delta]) => {
+        const tag = el.tagName.toLowerCase();
+        const cls = String(el.className || "").split(" ").filter(Boolean).slice(0, 3).join(".");
+        const text = (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
+        return `${tag}.${cls} +${delta}px "${text}"`;
       });
 
       const overflow = html.scrollWidth - html.clientWidth;
       html.style.overflowX = prevHtml;
       body.style.overflowX = prevBody;
-      return { overflow, offenders: offenders.slice(0, 6) };
+      return { overflow, offenders };
     });
 
   for (const route of ROUTES) {
@@ -62,7 +97,18 @@ test.describe("layout", () => {
 
   test("a 360 px phone still gets no sideways content", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
-    for (const route of ["/", "/dashboard", "/onboarding", "/roadmap", "/diagnostic"]) {
+    for (const route of [
+      "/",
+      "/dashboard",
+      "/onboarding",
+      "/roadmap",
+      "/diagnostic",
+      "/studio",
+      "/learn/bst/bst-financial-markets",
+  "/learn/pol/pol-globalisation",
+  "/learn/bst/bst-financial-markets?tab=video",
+      "/learn/bst/bst-financial-markets?tab=simulate",
+    ]) {
       await page.goto(route);
       await page.waitForLoadState("networkidle").catch(() => {});
       const { overflow, offenders } = await overflowOf(page);

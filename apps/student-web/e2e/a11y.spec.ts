@@ -25,6 +25,9 @@ const ROUTES = [
   { path: "/diagnostic", name: "Readiness check" },
   { path: "/onboarding", name: "Set-up journey" },
   { path: "/tutor", name: "Tutor" },
+  { path: "/studio", name: "Explainer studio" },
+  { path: "/learn/bst/bst-financial-markets?tab=simulate", name: "Exchange simulator" },
+  { path: "/learn/acc/acc-partnership-basics?tab=simulate", name: "Posting drill" },
 ];
 
 /** Human-readable list of failing rule + the exact DOM nodes, so CI tells us what to fix. */
